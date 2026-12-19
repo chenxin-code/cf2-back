@@ -1,0 +1,44 @@
+# ============================================================
+# cf2-back 配置文件（相当于前端的 .env）
+# Spring Boot 会自动读取 src/main/resources/application.yml
+# ============================================================
+
+server:
+  # 后端端口。老 PHP 项目占用了 8080，这里用 8081，两者可以同时运行互不干扰
+  port: 8081
+  servlet:
+    session:
+      # 登录会话（Session）过期时间：2 小时没有操作就需要重新登录
+      timeout: 2h
+      cookie:
+        # 浏览器 JS 读不到 Cookie，更安全
+        http-only: true
+        # 同站策略：配合前端开发服务器代理，Cookie 可以正常携带
+        same-site: lax
+
+spring:
+  datasource:
+    # MySQL 8 的驱动类名
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    # 连接本地 MySQL 3306 端口上的 cf 数据库（老数据库，表结构保持原样）
+    # useUnicode + characterEncoding=utf8 保证中文正常读写
+    # serverTimezone=Asia/Shanghai 保证时间换算使用北京时间
+    url: jdbc:mysql://127.0.0.1:3306/cf?useUnicode=true&characterEncoding=utf8&useSSL=false&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true
+    username: root
+    # 本地 root 是空密码
+    password: ""
+  servlet:
+    multipart:
+      # 上传头像时单个文件最大 3MB（和老项目限制一致）
+      max-file-size: 3MB
+      max-request-size: 5MB
+
+# 业务自定义配置（代码里用 @Value("${cf.upload-dir}") 读取）
+cf:
+  # 上传文件的保存目录（相对于启动目录），头像会存到 ./upload/head/ 下
+  upload-dir: ./upload
+
+# 日志级别：com.cf 包下输出 debug 信息，方便学习时观察 SQL 与流程
+logging:
+  level:
+    com.cf: debug

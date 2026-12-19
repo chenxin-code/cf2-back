@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Maven 工程描述文件（相当于前端的 package.json）
+  - parent 指定了 Spring Boot 2.7.10，它帮我们统一管理了各种依赖的版本
+  - Java 8 可以稳定运行它（本机 JDK 是 1.8.0_191）
+-->
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>org.springframework.boot</groupId>
+        <artifactId>spring-boot-starter-parent</artifactId>
+        <version>2.7.10</version>
+        <relativePath/>
+    </parent>
+
+    <groupId>com.cf</groupId>
+    <artifactId>cf2-back</artifactId>
+    <version>1.0.0</version>
+    <name>cf2-back</name>
+    <description>CF 练手项目后端：Spring Boot 提供 JSON 接口，连接本地 MySQL 的 cf 数据库</description>
+
+    <properties>
+        <!-- 编译目标版本：Java 8 -->
+        <java.version>1.8</java.version>
+        <!-- 源码统一 UTF-8，避免中文注释乱码 -->
+        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+    </properties>
+
+    <dependencies>
+        <!-- Web 起步依赖：内嵌 Tomcat + Spring MVC，用来写 @RestController 接口 -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-web</artifactId>
+        </dependency>
+
+        <!-- JDBC 起步依赖：自带 HikariCP 数据库连接池和 JdbcTemplate，用来执行 SQL -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-jdbc</artifactId>
+        </dependency>
+
+        <!-- MySQL 驱动：Java 通过它才能连上 MySQL 数据库
+             注意：这里沿用老项目的 groupId（mysql:mysql-connector-java），版本固定为 8.0.27 -->
+        <dependency>
+            <groupId>mysql</groupId>
+            <artifactId>mysql-connector-java</artifactId>
+            <version>8.0.27</version>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <plugins>
+            <!-- Spring Boot 打包插件：mvn package 会打出一个可以直接 java -jar 运行的胖包 -->
+            <plugin>
+                <groupId>org.springframework.boot</groupId>
+                <artifactId>spring-boot-maven-plugin</artifactId>
+            </plugin>
+        </plugins>
+    </build>
+</project>

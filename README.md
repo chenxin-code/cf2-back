@@ -1,0 +1,268 @@
+# cf2-back — CF 练手项目后端（Java / Spring Boot）
+
+这是把老 PHP 项目（`D:/php/cf`）重做成前后端分离之后的**后端接口服务**。
+只负责提供 JSON 接口，不再输出 HTML 页面；页面全部由前端工程 `D:/web/cf2-front` 负责。
+
+- 技术栈：**Spring Boot 2.7.10 + Java 8 + Spring JDBC（NamedParameterJdbcTemplate）**
+- 数据库：**继续连接本机 MySQL 80 的 `cf` 库，表结构完全不动**
+- 端口：**8081**（老 PHP 项目用的是 8080，两个可以同时开，互不影响）
+- 代码里写了大量中文注释，适合 Java 萌新边看边学
+
+---
+
+## 一、目录结构
+
+```
+cf2-back/
+├─ pom.xml                         Maven 工程描述（相当于前端的 package.json）
+├─ src/main/resources/
+│   └─ application.yml             配置文件：端口、数据库账号密码、上传目录等
+└─ src/main/java/com/cf/
+   ├─ Cf2BackApplication.java      Spring Boot 启动类（main 方法在这里）
+   ├─ common/                      通用工具类
+   │   ├─ Result.java              统一返回结构 {code, message, data}
+   │   ├─ PageResult.java          分页返回结构 {list, total, page, pageSize, totalPages}
+   │   ├─ BizException.java        业务异常（抛出后由全局处理器转成 code=1 的 JSON）
+   │   ├─ GlobalExceptionHandler.java  全局异常处理（@RestControllerAdvice）
+   │   ├─ ParamUtil.java           参数取值小工具（str / intVal / hasText / isEmpty ...）
+   │   ├─ Md5Util.java             MD5 加密（与老 PHP 项目的密码规则完全一致）
+   │   ├─ TimeUtil.java            Unix 时间戳（秒）工具
+   │   ├─ SqlWhere.java            动态拼接 WHERE 条件的小工具（全部用 :参数 防止注入）
+   │   ├─ DbHelper.java            数据库小工具（取时间戳列等）
+   │   ├─ BadWords.java            聊天敏感词过滤 + 敏感词库
+   │   ├─ DepotFields.java         仓库 45 个道具列的白名单（动态拼列名防注入）
+   │   ├─ SessionConst.java        Session 里用到的 key 常量
+   │   ├─ LoginUser.java           登录用户信息（存 Session）
+   │   ├─ AdminUser.java           登录管理员信息（存 Session）
+   │   └─ SessionUtil.java         从 Session 取当前登录用户的工具
+   ├─ config/
+   │   ├─ AuthInterceptor.java     登录拦截器（未登录统一返回 code=401）
+   │   └─ WebConfig.java           注册拦截器、放行路径、跨域、静态文件映射
+   ├─ controller/                  ★ 接口层：只负责收参数、调 Service、包 Result
+   │   ├─ AuthController.java      验证码 / 登录 / 注册 / 改密码 / 上传头像
+   │   ├─ UserController.java      首页 / 点赞 / 统计 / 仓库
+   │   ├─ ChatController.java      聊天室
+   │   ├─ ShopController.java      商城
+   │   ├─ ZhanbuController.java    占卜翻牌
+   │   ├─ GuagualeController.java  刮刮乐
+   │   ├─ BaoxiangController.java  生财宝箱
+   │   ├─ AdminAuthController.java     后台登录 / 注销 / 当前管理员
+   │   ├─ AdminDashboardController.java 后台首页统计
+   │   ├─ AdminUserController.java     后台：用户、仓库、三个活动的用户数据
+   │   ├─ AdminGoodsController.java    后台：商品折扣、进货
+   │   ├─ AdminRecordController.java   后台：9 种记录查询
+   │   ├─ AdminChatController.java     后台：聊天室管理
+   │   └─ AdminNoticeController.java   后台：公告管理
+   └─ service/                     ★ 业务层：所有业务规则、数据库读写在里面
+       ├─ CaptchaService.java      生成 3 位数字验证码图片
+       ├─ AuthService.java         注册、登录、改密码、头像裁剪缩略图、管理员登录
+       ├─ UserService.java         首页数据、点赞、仓库、统计
+       ├─ ChatService.java         聊天室拉消息、发消息
+       ├─ ShopService.java         商城购买（QB 或 CF点，带折扣）
+       ├─ ZhanbuService.java       占卜：买球、翻牌（中奖发仓库/CF点）
+       ├─ GuagualeService.java     刮刮乐：充值、刮卡、积分兑换
+       ├─ BaoxiangService.java     生财宝箱：买钥匙、开箱
+       ├─ AdminUserService.java    后台用户/仓库/活动数据查询、权限开关
+       ├─ AdminGoodsService.java   后台商品折扣、进货
+       ├─ AdminRecordService.java  后台 9 种记录的分页筛选查询
+       ├─ AdminNoticeService.java  后台公告修改
+       └─ AdminDashboardService.java 后台首页统计
+```
+
+---
+
+## 二、运行前准备
+
+1. **本机 MySQL 80 已启动**（Windows 服务名 `MySQL80`），账号 `root`、空密码，库名 `cf`。
+   - 数据库连接配置在 `src/main/resources/application.yml` 的 `spring.datasource` 下面，账号密码不一样就改那里。
+2. **JDK 8**：`D:/Java/jdk1.8.0_191`
+3. **Maven 3.8.8**：`D:/apache-maven-3.8.8`
+4. 依赖已经在本地 Maven 仓库（`C:/Users/54027/.m2/repository`）里缓存好了，第一次构建即使断网也能用离线方式跑。
+
+> ⚠️ 本机 Maven 的 `conf/settings.xml` 里把 localRepository 指到了 `D:/apache-maven-3.8.8/localRepository`（是空的），
+> 所以下面的命令都加了 `-Dmaven.repo.local=C:/Users/54027/.m2/repository` 来指定真正有缓存的仓库目录。
+> 如果换一台电脑 / 换一个仓库，把这段去掉就是默认的 `~/.m2/repository`。
+
+---
+
+## 三、启动方式
+
+### 方式 A：直接跑打好的 jar（最快）
+
+```bash
+cd D:/web/cf2-back
+"D:/Java/jdk1.8.0_191/bin/java" -Dfile.encoding=UTF-8 -jar target/cf2-back-1.0.0.jar
+```
+
+看到 `Tomcat started on port(s): 8081` 就启动成功了。
+浏览器访问 <http://127.0.0.1:8081/api/captcha> 应该能看到一张验证码图片。
+
+### 方式 B：用 Maven 重新构建并运行
+
+```bash
+cd D:/web/cf2-back
+JAVA_HOME=D:/Java/jdk1.8.0_191 D:/apache-maven-3.8.8/bin/mvn \
+  -Dmaven.repo.local=C:/Users/54027/.m2/repository -DskipTests package
+
+# 构建完再执行方式 A 的命令；或者直接：
+JAVA_HOME=D:/Java/jdk1.8.0_191 D:/apache-maven-3.8.8/bin/mvn \
+  -Dmaven.repo.local=C:/Users/54027/.m2/repository spring-boot:run
+```
+
+（PowerShell / cmd 里把反斜杠续行去掉写成一行即可。）
+
+### 前端怎么连过来
+
+前端工程 `D:/web/cf2-front` 的 Vite 开发服务器会把 `/api` 开头的请求代理到 `http://127.0.0.1:8081`，
+所以两边都启动后，打开前端地址（默认 <http://127.0.0.1:5173>）就能用。
+
+---
+
+## 四、统一返回格式
+
+**所有接口 HTTP 状态码都是 200**，真正的结果看响应体里的 `code`：
+
+```json
+{ "code": 0,   "message": "成功", "data": { ... } }   // 成功
+{ "code": 1,   "message": "抱歉！你的QB不足！", "data": null }  // 业务失败（前端弹提示即可）
+{ "code": 401, "message": "你还没有登录!", "data": null }       // 未登录 / 被踢下线 → 前端跳登录页
+{ "code": 500, "message": "服务器开小差了，请稍后再试", "data": null } // 未预料到的异常
+```
+
+分页接口的 `data` 统一是：
+
+```json
+{ "list": [...], "total": 37, "page": 1, "pageSize": 10, "totalPages": 4 }
+```
+
+后台记录查询在此基础上多了 `allTotal`（不加筛选条件的总条数）和 `percent`（筛选占比 %）。
+
+**登录态**用 Cookie 里的 `JSESSIONID` 维持（前端 axios 要带 `withCredentials` 或同源代理）。
+Session 里：
+- `ok` → 普通用户（`LoginUser`，含 userid、username）
+- `yes` → 管理员（`AdminUser`，含 managerid、managername）
+- 每次请求用户接口时都会重新查 `cf_user.loginroot`，管理员把用户设为“禁止登录”后该用户会立刻被踢下线。
+
+**密码规则**（与老库兼容，不能改）：
+- 普通用户：`md5(明文 + "ls1gyhzc45g4")`
+- 管理员：`md5(md5(md5("ls1gyhzc45g4" + 明文)))`
+
+本地库里的测试账号：普通用户 `南部老6 / 123456`；管理员 `cx / 123456`（仅本地测试用）。
+
+---
+
+## 五、接口一览
+
+### 1. 认证（不需要登录，除 me/logout/updatePassword/avatar）
+
+| 方法 | 路径 | 说明 |
+|---|---|---|
+| GET | `/api/captcha` | 返回 PNG 验证码图片（答案存在 session，3 位数字） |
+| POST | `/api/auth/login` | 登录，body `{username, password, yzm}` |
+| POST | `/api/auth/logout` | 注销 |
+| GET | `/api/auth/me` | 当前登录用户信息 |
+| POST | `/api/auth/register` | 注册，body `{username, password1, password2, yzm}` |
+| GET | `/api/auth/checkusername?username=` | 检查用户名是否可用 |
+| POST | `/api/auth/updatePassword` | 改密码，body `{password0, password1, password2, yzm}` |
+| POST | `/api/auth/avatar` | 上传头像（multipart，字段名 `file`） |
+
+### 2. 用户 / 首页 / 仓库
+
+| 方法 | 路径 | 说明 |
+|---|---|---|
+| GET | `/api/home/index` | 首页数据：用户信息、仓库、公告、点赞状态等 |
+| POST | `/api/home/dianzan` | 点赞（每分钟 1 次，随机 10~100 QB，首赞 100QB） |
+| GET | `/api/home/dianzan/records?page=` | 我的点赞记录 |
+| GET | `/api/user/stats` | 个人统计（QB、CF点、累计获得、点赞数等） |
+| GET | `/api/depot/me` | 我的游戏仓库 |
+| GET | `/api/depot/user/{userid}` | 查看某人的仓库 |
+| GET | `/api/chat/info` | 聊天室说明（noticeid=7） |
+| GET | `/api/chat/messages?maxId=0` | 拉取 id > maxId 的聊天消息 |
+| POST | `/api/chat/send` | 发聊天消息，body `{msg}` |
+
+### 3. 商城
+
+| 方法 | 路径 | 说明 |
+|---|---|---|
+| GET | `/api/shop` | 商品列表 + 我的 QB / CF点 |
+| POST | `/api/shop/buy` | 购买，body `{goodsid, payType: "qb" \| "cfdian"}` |
+| GET | `/api/shop/records?page=` | 我的购买记录 |
+
+### 4. 占卜翻牌 `/api/zhanbu`
+
+| 方法 | 路径 | 说明 |
+|---|---|---|
+| GET | `/api/zhanbu` | 页面数据（占卜球数量、QB/CF点、仓库、公告、7 把武器配置） |
+| POST | `/api/zhanbu/buy` | 买占卜球，body `{qb: 10\|100}`（10QB=1 个，100QB=11 个） |
+| POST | `/api/zhanbu/fanpai` | 翻牌，body `{weapon, card}`（card 为 1/2/3） |
+| GET | `/api/zhanbu/records?page=` | 我的翻牌记录 |
+| GET | `/api/zhanbu/buyRecords?page=` | 我的购买占卜球记录 |
+| GET | `/api/zhanbu/gonggao` | 中奖公告 |
+
+### 5. 刮刮乐 `/api/guaguale`
+
+| 方法 | 路径 | 说明 |
+|---|---|---|
+| GET | `/api/guaguale` | 页面数据（积分、刮刮卡、武器规则、兑换配置） |
+| POST | `/api/guaguale/pay` | 充值，body `{qb: 10\|100}`（得 CF点 + 刮刮卡） |
+| POST | `/api/guaguale/guaka` | 刮卡，body `{obj}`（武器 key，如 `sishen`） |
+| POST | `/api/guaguale/exchange` | 积分兑换，body `{key}` |
+| GET | `/api/guaguale/records/chongzhi?page=` | 充值记录 |
+| GET | `/api/guaguale/records/guaka?page=` | 刮卡记录 |
+| GET | `/api/guaguale/records/duihuan?page=` | 兑换记录 |
+| GET | `/api/guaguale/gonggao` | 中奖公告 |
+
+### 6. 生财宝箱 `/api/baoxiang`
+
+| 方法 | 路径 | 说明 |
+|---|---|---|
+| GET | `/api/baoxiang` | 页面数据（钥匙数量、QB/CF点、公告） |
+| POST | `/api/baoxiang/buy` | 买钥匙，body `{qb: 10\|100}`（10QB=1 把，100QB=11 把） |
+| POST | `/api/baoxiang/open` | 开箱（消耗 1 把钥匙） |
+| GET | `/api/baoxiang/records/goumai?page=` | 购买记录 |
+| GET | `/api/baoxiang/records/kaixiang?page=` | 开箱记录 |
+| GET | `/api/baoxiang/gonggao` | 中奖公告 |
+
+### 7. 后台管理（需要管理员登录，路径都在 `/api/admin/**` 下）
+
+| 方法 | 路径 | 说明 |
+|---|---|---|
+| POST | `/api/admin/login` | 管理员登录，body `{managername, password, yzm}` |
+| POST | `/api/admin/logout` | 管理员注销 |
+| GET | `/api/admin/me` | 当前登录管理员 |
+| GET | `/api/admin/dashboard` | 后台首页统计 |
+| GET | `/api/admin/users` | 用户列表（筛选：username、userid、loginroot、dianzanroot、chatroot、registertime1、registertime2、page） |
+| POST | `/api/admin/users/toggle` | 切权限开关，body `{userid, field: "loginroot"\|"dianzanroot"\|"chatroot"}` |
+| GET | `/api/admin/depots` | 仓库列表（筛选：username、userid、is_k=有王者/无王者） |
+| GET | `/api/admin/depots/{userid}` | 某用户完整仓库 |
+| GET | `/api/admin/zhanbu` | 占卜用户数据（筛选：username、userid、is_zhongjiang） |
+| GET | `/api/admin/guaguale` | 刮刮乐用户数据（筛选：username、userid） |
+| GET | `/api/admin/baoxiang` | 宝箱用户数据（筛选：username、userid、is_zhongjiang） |
+| GET | `/api/admin/goods` | 商品列表 |
+| POST | `/api/admin/goods/zhekou` | 改折扣，body `{goodsid, zhekou: 8\|9\|10}` |
+| POST | `/api/admin/goods/jinhuo` | 进货，body `{goodsid, x}` |
+| GET | `/api/admin/goods/name?goodsid=` | 查询商品名 |
+| GET | `/api/admin/records/goodsBuy` | 商品购买记录（buy、buytime1/2、zhekou、id、username、userid、page） |
+| GET | `/api/admin/records/zhanbuGoumai` | 买占卜球记录（goumai、goumaitime1/2、id、username、userid、page） |
+| GET | `/api/admin/records/zhanbuFanpai` | 翻牌记录（fanpai、fanpaitime1/2、fanpaiobj、fanpaimubiao、is_gonggao、id、username、userid、page） |
+| GET | `/api/admin/records/guagualeChongzhi` | 刮刮乐充值记录（chongzhi1、chongzhi2、chongzhitime1/2、id、username、userid、page） |
+| GET | `/api/admin/records/guagualeGuaka` | 刮卡记录（guaka、guakatime1/2、guakaobj、is_gonggao、id、username、userid、page） |
+| GET | `/api/admin/records/guagualeDuihuan` | 兑换记录（duihuan、duihuantime1/2、id、username、userid、page） |
+| GET | `/api/admin/records/baoxiangGoumai` | 买钥匙记录（goumai、goumaitime1/2、id、username、userid、page） |
+| GET | `/api/admin/records/baoxiangKaixiang` | 开箱记录（kaixiang、kaixiangtime1/2、is_gonggao、id、username、userid、page） |
+| GET | `/api/admin/records/dianzan` | 点赞记录（dianzan、dianzantime1/2、id、username、userid、page） |
+| GET | `/api/admin/chat/messages?maxId=0` | 后台拉聊天消息 |
+| POST | `/api/admin/chat/send` | 站长发言（不经过敏感词过滤），body `{msg}` |
+| GET | `/api/admin/notices` | 公告列表 |
+| POST | `/api/admin/notices/update` | 修改公告，body `{noticeid, content}` |
+
+上传的头像文件保存在 `cf.upload-dir`（默认 `./upload/head/`），通过 `/api/files/head/xxx.png` 访问。
+
+---
+
+## 六、常见问题
+
+- **启动报数据库连接失败**：确认 MySQL80 服务在运行、`cf` 库存在、root 密码与 `application.yml` 一致。
+- **端口 8081 被占用**：改 `application.yml` 里的 `server.port`，同时把前端 `vite.config.js` 的代理目标一起改掉。
+- **接口返回 401**：说明还没登录或 session 过期；先调 `/api/captcha` 拿验证码再登录（验证码和登录必须用同一个 Cookie 会话）。
+- **中文乱码**：数据库连接串里已经带了 `characterEncoding=utf8`；用命令行往接口发 JSON 时注意终端编码，建议用前端页面或 Postman 测试。

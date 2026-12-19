@@ -1,0 +1,188 @@
+package com.cf.service;
+
+import com.cf.common.BizException;
+import com.cf.common.DbHelper;
+import com.cf.common.PageResult;
+import com.cf.common.ParamUtil;
+import com.cf.common.TimeUtil;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ThreadLocalRandom;
+
+import static com.cf.common.ParamUtil.map;
+
+/**
+ * 用户侧的通用业务：首页数据、点赞、游戏仓库、账号统计。
+ */
+@Service
+public class UserService {
+
+    @Autowired
+    private NamedParameterJdbcTemplate jdbc;
+
+    @Autowired
+    private DbHelper dbHelper;
+
+    /**
+     * 点赞随机 QB 奖池（与老项目 LoginAction::dianzan 里的 $arr 数组完全一致）。
+     * 数组里有 10、20、30…100 这些面额，随机抽一个，出现次数越多的面额概率越高。
+     */
+    private static final int[] QB_POOL = {
+            10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10,
+            10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10,
+            10, 10, 10, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 30, 30, 30, 30, 30, 30,
+            30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 50, 50, 50, 50, 50, 50, 50, 50, 50, 60, 60, 60, 60, 60, 60, 60,
+            60, 70, 70, 70, 70, 70, 70, 70, 80, 80, 80, 80, 80, 80, 90, 90, 90, 90, 90, 100, 100, 100, 100
+    };
+
+    /** 读取公告内容（noticeid 见数据库 cf_notice 表：1 首页公告 / 2 占卜 / 3 刮刮乐 / 4 生财宝箱 / 5 商城 / 6 站长公告 / 7 聊天室） */
+    public String getNoticeContent(int noticeid) {
+        List<String> list = jdbc.queryForList(
+                "SELECT content FROM cf_notice WHERE noticeid = :noticeid",
+                map("noticeid", noticeid), String.class);
+        return list.isEmpty() || list.get(0) == null ? "" : list.get(0);
+    }
+
+    /** 查询某个用户的游戏仓库（cf_depot 的一整行，字段很多：cfdian、count、v_count 以及各种武器数量） */
+    public Map<String, Object> getDepot(Integer userid) {
+        List<Map<String, Object>> rows = jdbc.queryForList(
+                "SELECT * FROM cf_depot WHERE userid = :userid", map("userid", userid));
+        if (rows.isEmpty()) {
+            throw new BizException("游戏仓库数据不存在");
+        }
+        return rows.get(0);
+    }
+
+    /** 查询某个用户的基础信息（不含密码） */
+    public Map<String, Object> getUser(Integer userid) {
+        List<Map<String, Object>> rows = jdbc.queryForList(
+                "SELECT userid, username, head, qb, leijihuode_qb, dianzancount, lastdianzantime, "
+                        + "loginroot, dianzanroot, chatroot, registertime FROM cf_user WHERE userid = :userid",
+                map("userid", userid));
+        if (rows.isEmpty()) {
+            throw new BizException("用户不存在");
+        }
+        return rows.get(0);
+    }
+
+    // =====================================================================
+    // 首页
+    // =====================================================================
+
+    /**
+     * 首页需要的全部数据：
+     * 用户信息(含QB)、仓库(含CF点与数量统计)、全站点赞总数、首页公告、站长公告。
+     */
+    public Map<String, Object> homeIndex(Integer userid) {
+        Map<String, Object> user = getUser(userid);
+        Map<String, Object> depot = getDepot(userid);
+        Long totalDianzan = jdbc.queryForObject(
+                "SELECT COUNT(*) FROM cf_dianzan", Collections.<String, Object>emptyMap(), Long.class);
+
+        Map<String, Object> result = new LinkedHashMap<String, Object>();
+        result.put("user", user);
+        result.put("depot", depot);
+        result.put("totalDianzanCount", totalDianzan == null ? 0L : totalDianzan);
+        result.put("notice", getNoticeContent(1));          // 首页公告
+        result.put("zhanzhangNotice", getNoticeContent(6)); // 站长公告
+        return result;
+    }
+
+    /**
+     * 点赞：每分钟只能点一次，首次点赞固定 +100QB，之后随机 +10~100QB。
+     *
+     * @return { message: 提示语, qbGained: 本次获得QB, qb: 最新QB余额, ... }
+     */
+    @Transactional
+    public Map<String, Object> dianzan(Integer userid) {
+        Map<String, Object> user = getUser(userid);
+
+        // 1. 是否有点赞权限（后台管理员可以禁止某个用户点赞）
+        Integer dianzanroot = ParamUtil.toInt(user.get("dianzanroot"));
+        if (dianzanroot == null || dianzanroot != 1) {
+            throw new BizException("对不起 你没有点赞权限 若有疑问请与站长联系");
+        }
+
+        int now = TimeUtil.now();
+        Integer last = ParamUtil.toInt(user.get("lastdianzantime"));
+        int lastTime = last == null ? 0 : last;
+
+        int qbGained;
+        String message;
+        String recordText; // 写入 cf_dianzan.dianzan 的文字
+
+        if (lastTime == 0) {
+            // 首次点赞
+            qbGained = 100;
+            message = "首赞成功!获得100qb   友情提示:每分钟只能点赞1次";
+            recordText = "首赞+100QB";
+        } else {
+            // 非首次：距离上次点赞必须满 60 秒
+            if (now - lastTime < 60) {
+                throw new BizException("每分钟只能点赞1次!");
+            }
+            qbGained = QB_POOL[ThreadLocalRandom.current().nextInt(QB_POOL.length)];
+            message = "点赞成功!获得" + qbGained + "qb";
+            recordText = "+" + qbGained + "QB";
+        }
+
+        // 2. 更新用户：点赞次数+1、QB+奖励、累计获得QB+奖励、记录本次点赞时间
+        jdbc.update("UPDATE cf_user SET dianzancount = dianzancount + 1, qb = qb + :qb, "
+                        + "leijihuode_qb = leijihuode_qb + :qb, lastdianzantime = :now WHERE userid = :userid",
+                map("qb", qbGained, "now", now, "userid", userid));
+
+        // 3. 写入点赞记录（后台可以查到）
+        jdbc.update("INSERT INTO cf_dianzan (userid, username, dianzan, dianzantime) "
+                        + "VALUES (:userid, :username, :dianzan, :now)",
+                map("userid", userid, "username", user.get("username"), "dianzan", recordText, "now", now));
+
+        // 4. 查一下最新余额一起返回，前端可以直接刷新显示
+        Integer newQb = jdbc.queryForObject(
+                "SELECT qb FROM cf_user WHERE userid = :userid", map("userid", userid), Integer.class);
+
+        Map<String, Object> result = new LinkedHashMap<String, Object>();
+        result.put("message", message);
+        result.put("qbGained", qbGained);
+        result.put("qb", newQb);
+        return result;
+    }
+
+    /** 我的点赞记录（分页，按时间倒序） */
+    public PageResult dianzanRecords(Integer userid, Integer page) {
+        String where = " WHERE userid = :userid";
+        return dbHelper.queryPage(
+                "SELECT * FROM cf_dianzan" + where,
+                "SELECT COUNT(*) FROM cf_dianzan" + where,
+                " ORDER BY dianzantime DESC, id DESC",
+                map("userid", userid), page, 10);
+    }
+
+    /**
+     * 首页“我的资产”统计：
+     * myqb 我的QB / mycfdian 我的CF点 / leijihuodeQb 累计获得QB /
+     * dianzanCount 已点赞次数 / totalDianzanCount 全站被点赞总数。
+     */
+    public Map<String, Object> stats(Integer userid) {
+        Map<String, Object> user = getUser(userid);
+        Map<String, Object> depot = getDepot(userid);
+        Long total = jdbc.queryForObject(
+                "SELECT COUNT(*) FROM cf_dianzan", Collections.<String, Object>emptyMap(), Long.class);
+
+        Map<String, Object> result = new LinkedHashMap<String, Object>();
+        result.put("myqb", user.get("qb"));
+        result.put("mycfdian", depot.get("cfdian"));
+        result.put("leijihuodeQb", user.get("leijihuode_qb"));
+        result.put("dianzanCount", user.get("dianzancount"));
+        result.put("totalDianzanCount", total == null ? 0L : total);
+        result.put("head", user.get("head"));
+        result.put("username", user.get("username"));
+        return result;
+    }
+}

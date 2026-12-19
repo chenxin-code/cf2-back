@@ -1,0 +1,15 @@
+# Maven 构建产物目录
+target/
+
+# 用户上传的头像等文件（运行时生成，不进版本库）
+upload/
+
+# IDE 配置
+.idea/
+*.iml
+.vscode/
+
+# 系统临时文件
+.DS_Store
+Thumbs.db
+*.log
