@@ -15,6 +15,7 @@
 ```
 cf2-back/
 ├─ pom.xml                         Maven 工程描述（相当于前端的 package.json）
+├─ cf2.sql                         数据库结构与初始数据（商品 / 公告 / 管理员，不含测试账号数据）
 ├─ src/main/resources/
 │   └─ application.yml             配置文件：端口、数据库账号密码、上传目录等
 └─ src/main/java/com/cf/
@@ -75,6 +76,11 @@ cf2-back/
 
 1. **本机 MySQL 80 已启动**（Windows 服务名 `MySQL80`），账号 `root`、空密码，库名 `cf2`（由老库 `cf` 复制并改为 `cf2_` 表名前缀）。
    - 数据库连接配置在 `src/main/resources/application.yml` 的 `spring.datasource` 下面，账号密码不一样就改那里。
+   - 还没有 `cf2` 库（比如换了一台电脑）时，导入根目录的 `cf2.sql` 即可一键建库：18 张表 + 商品 / 公告 / 管理员种子数据，不含普通测试账号数据。
+     ```bash
+     cd D:/web/cf2-back
+     "C:/Program Files/MySQL/MySQL Server 8.0/bin/mysql.exe" -u root --default-character-set=utf8mb3 < cf2.sql
+     ```
 2. **JDK 8**：`D:/Java/jdk1.8.0_191`
 3. **Maven 3.8.8**：`D:/apache-maven-3.8.8`
 4. 依赖已经在本地 Maven 仓库（`C:/Users/54027/.m2/repository`）里缓存好了，第一次构建即使断网也能用离线方式跑。
@@ -147,7 +153,7 @@ Session 里：
 - 普通用户：`md5(明文 + "ls1gyhzc45g4")`
 - 管理员：`md5(md5(md5("ls1gyhzc45g4" + 明文)))`
 
-本地库里的测试账号：普通用户 `南部老6 / 123456`；管理员 `cx / 123456`（仅本地测试用）。
+本地库里的测试账号：普通用户 `南部老6 / 123456`（本机数据，未包含在 `cf2.sql` 里）；管理员 `cx / 123456`（`cf2.sql` 已包含，仅本地测试用）。
 
 ---
 
