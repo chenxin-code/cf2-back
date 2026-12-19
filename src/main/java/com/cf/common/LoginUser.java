@@ -12,7 +12,7 @@ public class LoginUser implements Serializable {
 
     private static final long serialVersionUID = 1L;
 
-    /** 用户 ID（对应 cf_user.userid） */
+    /** 用户 ID（对应 cf2_user.userid） */
     private Integer userid;
 
     /** 用户名 */

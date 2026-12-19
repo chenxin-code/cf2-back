@@ -28,32 +28,32 @@ public class AdminDashboardService {
     public Map<String, Object> dashboard() {
         Map<String, Object> result = new LinkedHashMap<String, Object>();
         // 基础数据
-        result.put("userCount", count("cf_user"));                 // 注册用户数
-        result.put("depotCount", count("cf_depot"));               // 仓库数
-        result.put("goodsCount", count("cf_goods"));               // 商品种类数
+        result.put("userCount", count("cf2_user"));                 // 注册用户数
+        result.put("depotCount", count("cf2_depot"));               // 仓库数
+        result.put("goodsCount", count("cf2_goods"));               // 商品种类数
         Long stock = jdbc.queryForObject(
-                "SELECT COALESCE(SUM(number), 0) FROM cf_goods", map(), Long.class);
+                "SELECT COALESCE(SUM(number), 0) FROM cf2_goods", map(), Long.class);
         result.put("goodsStock", stock == null ? 0L : stock);      // 商品库存总数
         // 互动数据
-        result.put("dianzanCount", count("cf_dianzan"));           // 点赞记录数
-        result.put("chatCount", count("cf_chat"));                 // 聊天消息数
-        result.put("goodsBuyCount", count("cf_goods_buy"));        // 商城购买记录数
+        result.put("dianzanCount", count("cf2_dianzan"));           // 点赞记录数
+        result.put("chatCount", count("cf2_chat"));                 // 聊天消息数
+        result.put("goodsBuyCount", count("cf2_goods_buy"));        // 商城购买记录数
         // 活动数据
-        result.put("zhanbuFanpaiCount", count("cf_zhanbu_fanpai"));              // 占卜翻牌次数
+        result.put("zhanbuFanpaiCount", count("cf2_zhanbu_fanpai"));              // 占卜翻牌次数
         Long zhanbuWin = jdbc.queryForObject(
-                "SELECT COALESCE(SUM(zhongjiang_count), 0) FROM cf_zhanbu", map(), Long.class);
+                "SELECT COALESCE(SUM(zhongjiang_count), 0) FROM cf2_zhanbu", map(), Long.class);
         result.put("zhanbuWinCount", zhanbuWin == null ? 0L : zhanbuWin);        // 占卜中奖总次数
-        result.put("guagualeGuakaCount", count("cf_guaguale_guaka"));            // 刮刮乐刮卡次数
-        result.put("baoxiangKaixiangCount", count("cf_shengcaibaoxiang_kaixiang")); // 宝箱开箱次数
+        result.put("guagualeGuakaCount", count("cf2_guaguale_guaka"));            // 刮刮乐刮卡次数
+        result.put("baoxiangKaixiangCount", count("cf2_shengcaibaoxiang_kaixiang")); // 宝箱开箱次数
         // 最近 5 条中奖公告（让首页有点“动态”内容）
         result.put("recentZhanbuGonggao", jdbc.queryForList(
-                "SELECT id, username, fanpai, fanpaitime FROM cf_zhanbu_fanpai "
+                "SELECT id, username, fanpai, fanpaitime FROM cf2_zhanbu_fanpai "
                         + "WHERE is_gonggao = 1 ORDER BY fanpaitime DESC, id DESC LIMIT 5", map()));
         result.put("recentGuagualeGonggao", jdbc.queryForList(
-                "SELECT id, username, guaka, guakatime FROM cf_guaguale_guaka "
+                "SELECT id, username, guaka, guakatime FROM cf2_guaguale_guaka "
                         + "WHERE is_gonggao = 1 ORDER BY guakatime DESC, id DESC LIMIT 5", map()));
         result.put("recentBaoxiangGonggao", jdbc.queryForList(
-                "SELECT id, username, kaixiang, kaixiangtime FROM cf_shengcaibaoxiang_kaixiang "
+                "SELECT id, username, kaixiang, kaixiangtime FROM cf2_shengcaibaoxiang_kaixiang "
                         + "WHERE is_gonggao = 1 ORDER BY kaixiangtime DESC, id DESC LIMIT 5", map()));
         return result;
     }

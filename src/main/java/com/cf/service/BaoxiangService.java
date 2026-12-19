@@ -53,9 +53,9 @@ public class BaoxiangService {
             477, 490, 512, 546, 588, 598, 604, 611, 619, 625, 629, 633, 637, 641, 646, 650, 654, 658,
             660, 662, 664));
 
-    /** 查询某个用户的宝箱数据（cf_shengcaibaoxiang：yaoshi 钥匙 / zhongjiang_count 中奖次数 / kaixiang_count 开箱次数 / spend 消费QB / leijihuode_cfdian 累计获得CF点） */
+    /** 查询某个用户的宝箱数据（cf2_shengcaibaoxiang：yaoshi 钥匙 / zhongjiang_count 中奖次数 / kaixiang_count 开箱次数 / spend 消费QB / leijihuode_cfdian 累计获得CF点） */
     private Map<String, Object> getBaoxiang(Integer userid, boolean forUpdate) {
-        String sql = "SELECT * FROM cf_shengcaibaoxiang WHERE userid = :userid" + (forUpdate ? " FOR UPDATE" : "");
+        String sql = "SELECT * FROM cf2_shengcaibaoxiang WHERE userid = :userid" + (forUpdate ? " FOR UPDATE" : "");
         List<Map<String, Object>> rows = jdbc.queryForList(sql, map("userid", userid));
         if (rows.isEmpty()) {
             throw new BizException("生财宝箱数据不存在");
@@ -96,7 +96,7 @@ public class BaoxiangService {
 
         // 1. 锁定并检查 QB 余额
         List<Integer> qbRows = jdbc.queryForList(
-                "SELECT qb FROM cf_user WHERE userid = :userid FOR UPDATE", map("userid", userid), Integer.class);
+                "SELECT qb FROM cf2_user WHERE userid = :userid FOR UPDATE", map("userid", userid), Integer.class);
         int curQb = qbRows.isEmpty() || qbRows.get(0) == null ? 0 : qbRows.get(0);
         if (curQb < qb) {
             throw new BizException("抱歉！你的QB不足！");
@@ -107,15 +107,15 @@ public class BaoxiangService {
         String goumaiText = (qb == 10) ? "消费10QB购买1把钥匙" : "消费100QB购买11把钥匙";
 
         // 3. 扣 QB
-        jdbc.update("UPDATE cf_user SET qb = qb - :qb WHERE userid = :userid",
+        jdbc.update("UPDATE cf2_user SET qb = qb - :qb WHERE userid = :userid",
                 map("qb", qb, "userid", userid));
 
         // 4. 宝箱数据：累计消费 + 钥匙数量增加
-        jdbc.update("UPDATE cf_shengcaibaoxiang SET spend = spend + :qb, yaoshi = yaoshi + :keys "
+        jdbc.update("UPDATE cf2_shengcaibaoxiang SET spend = spend + :qb, yaoshi = yaoshi + :keys "
                 + "WHERE userid = :userid", map("qb", qb, "keys", keys, "userid", userid));
 
         // 5. 写购买记录（后台可查）
-        jdbc.update("INSERT INTO cf_shengcaibaoxiang_goumai (userid, username, goumai, goumaitime) "
+        jdbc.update("INSERT INTO cf2_shengcaibaoxiang_goumai (userid, username, goumai, goumaitime) "
                         + "VALUES (:userid, :username, :goumai, :goumaiTime)",
                 map("userid", userid, "username", username, "goumai", goumaiText, "goumaiTime", TimeUtil.now()));
 
@@ -142,7 +142,7 @@ public class BaoxiangService {
         }
 
         // 2. 消耗 1 把钥匙，开箱次数 +1
-        jdbc.update("UPDATE cf_shengcaibaoxiang SET yaoshi = yaoshi - 1, kaixiang_count = kaixiang_count + 1 "
+        jdbc.update("UPDATE cf2_shengcaibaoxiang SET yaoshi = yaoshi - 1, kaixiang_count = kaixiang_count + 1 "
                 + "WHERE userid = :userid", map("userid", userid));
 
         // 3. 服务器随机（范围与老项目 PHP 的 rand(min, max) 完全一致，两端都包含）
@@ -176,19 +176,19 @@ public class BaoxiangService {
 
         // 5. 超级大奖：中奖次数 +1
         if (jackpot) {
-            jdbc.update("UPDATE cf_shengcaibaoxiang SET zhongjiang_count = zhongjiang_count + 1 "
+            jdbc.update("UPDATE cf2_shengcaibaoxiang SET zhongjiang_count = zhongjiang_count + 1 "
                     + "WHERE userid = :userid", map("userid", userid));
         }
 
         // 6. 累计获得 CF点 + CF点进仓库
-        jdbc.update("UPDATE cf_shengcaibaoxiang SET leijihuode_cfdian = leijihuode_cfdian + :cfdian "
+        jdbc.update("UPDATE cf2_shengcaibaoxiang SET leijihuode_cfdian = leijihuode_cfdian + :cfdian "
                 + "WHERE userid = :userid", map("cfdian", cfdian, "userid", userid));
-        jdbc.update("UPDATE cf_depot SET cfdian = cfdian + :cfdian WHERE userid = :userid",
+        jdbc.update("UPDATE cf2_depot SET cfdian = cfdian + :cfdian WHERE userid = :userid",
                 map("cfdian", cfdian, "userid", userid));
 
         // 7. 写开箱记录：超级大奖写入公告（is_gonggao=1），其它不公告
         int now = TimeUtil.now();
-        jdbc.update("INSERT INTO cf_shengcaibaoxiang_kaixiang "
+        jdbc.update("INSERT INTO cf2_shengcaibaoxiang_kaixiang "
                         + "(userid, username, kaixiang, kaixiangtime, is_gonggao) "
                         + "VALUES (:userid, :username, :kaixiang, :kaixiangTime, :isGonggao)",
                 map("userid", userid, "username", username, "kaixiang", cfdian + "CF点",
@@ -201,9 +201,9 @@ public class BaoxiangService {
         result.put("jackpot", jackpot);
         result.put("baoxiang", getBaoxiang(userid, false));
         result.put("myQb", jdbc.queryForObject(
-                "SELECT qb FROM cf_user WHERE userid = :userid", map("userid", userid), Integer.class));
+                "SELECT qb FROM cf2_user WHERE userid = :userid", map("userid", userid), Integer.class));
         result.put("myCfdian", jdbc.queryForObject(
-                "SELECT cfdian FROM cf_depot WHERE userid = :userid", map("userid", userid), Integer.class));
+                "SELECT cfdian FROM cf2_depot WHERE userid = :userid", map("userid", userid), Integer.class));
         return result;
     }
 
@@ -211,8 +211,8 @@ public class BaoxiangService {
     public PageResult goumaiRecords(Integer userid, Integer page) {
         String where = " WHERE userid = :userid";
         return dbHelper.queryPage(
-                "SELECT * FROM cf_shengcaibaoxiang_goumai" + where,
-                "SELECT COUNT(*) FROM cf_shengcaibaoxiang_goumai" + where,
+                "SELECT * FROM cf2_shengcaibaoxiang_goumai" + where,
+                "SELECT COUNT(*) FROM cf2_shengcaibaoxiang_goumai" + where,
                 " ORDER BY goumaitime DESC, id DESC",
                 map("userid", userid), page, 10);
     }
@@ -221,8 +221,8 @@ public class BaoxiangService {
     public PageResult kaixiangRecords(Integer userid, Integer page) {
         String where = " WHERE userid = :userid";
         return dbHelper.queryPage(
-                "SELECT * FROM cf_shengcaibaoxiang_kaixiang" + where,
-                "SELECT COUNT(*) FROM cf_shengcaibaoxiang_kaixiang" + where,
+                "SELECT * FROM cf2_shengcaibaoxiang_kaixiang" + where,
+                "SELECT COUNT(*) FROM cf2_shengcaibaoxiang_kaixiang" + where,
                 " ORDER BY kaixiangtime DESC, id DESC",
                 map("userid", userid), page, 10);
     }
@@ -231,7 +231,7 @@ public class BaoxiangService {
     public List<Map<String, Object>> gonggao() {
         return jdbc.queryForList(
                 "SELECT k.id, k.userid, k.username, k.kaixiang, k.kaixiangtime, k.is_gonggao, u.head "
-                        + "FROM cf_shengcaibaoxiang_kaixiang k LEFT JOIN cf_user u ON k.userid = u.userid "
+                        + "FROM cf2_shengcaibaoxiang_kaixiang k LEFT JOIN cf2_user u ON k.userid = u.userid "
                         + "WHERE k.is_gonggao = 1 ORDER BY k.kaixiangtime DESC, k.id DESC", map());
     }
 }

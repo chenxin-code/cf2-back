@@ -42,18 +42,18 @@ public class UserService {
             60, 70, 70, 70, 70, 70, 70, 70, 80, 80, 80, 80, 80, 80, 90, 90, 90, 90, 90, 100, 100, 100, 100
     };
 
-    /** 读取公告内容（noticeid 见数据库 cf_notice 表：1 首页公告 / 2 占卜 / 3 刮刮乐 / 4 生财宝箱 / 5 商城 / 6 站长公告 / 7 聊天室） */
+    /** 读取公告内容（noticeid 见数据库 cf2_notice 表：1 首页公告 / 2 占卜 / 3 刮刮乐 / 4 生财宝箱 / 5 商城 / 6 站长公告 / 7 聊天室） */
     public String getNoticeContent(int noticeid) {
         List<String> list = jdbc.queryForList(
-                "SELECT content FROM cf_notice WHERE noticeid = :noticeid",
+                "SELECT content FROM cf2_notice WHERE noticeid = :noticeid",
                 map("noticeid", noticeid), String.class);
         return list.isEmpty() || list.get(0) == null ? "" : list.get(0);
     }
 
-    /** 查询某个用户的游戏仓库（cf_depot 的一整行，字段很多：cfdian、count、v_count 以及各种武器数量） */
+    /** 查询某个用户的游戏仓库（cf2_depot 的一整行，字段很多：cfdian、count、v_count 以及各种武器数量） */
     public Map<String, Object> getDepot(Integer userid) {
         List<Map<String, Object>> rows = jdbc.queryForList(
-                "SELECT * FROM cf_depot WHERE userid = :userid", map("userid", userid));
+                "SELECT * FROM cf2_depot WHERE userid = :userid", map("userid", userid));
         if (rows.isEmpty()) {
             throw new BizException("游戏仓库数据不存在");
         }
@@ -64,7 +64,7 @@ public class UserService {
     public Map<String, Object> getUser(Integer userid) {
         List<Map<String, Object>> rows = jdbc.queryForList(
                 "SELECT userid, username, head, qb, leijihuode_qb, dianzancount, lastdianzantime, "
-                        + "loginroot, dianzanroot, chatroot, registertime FROM cf_user WHERE userid = :userid",
+                        + "loginroot, dianzanroot, chatroot, registertime FROM cf2_user WHERE userid = :userid",
                 map("userid", userid));
         if (rows.isEmpty()) {
             throw new BizException("用户不存在");
@@ -84,7 +84,7 @@ public class UserService {
         Map<String, Object> user = getUser(userid);
         Map<String, Object> depot = getDepot(userid);
         Long totalDianzan = jdbc.queryForObject(
-                "SELECT COUNT(*) FROM cf_dianzan", Collections.<String, Object>emptyMap(), Long.class);
+                "SELECT COUNT(*) FROM cf2_dianzan", Collections.<String, Object>emptyMap(), Long.class);
 
         Map<String, Object> result = new LinkedHashMap<String, Object>();
         result.put("user", user);
@@ -116,7 +116,7 @@ public class UserService {
 
         int qbGained;
         String message;
-        String recordText; // 写入 cf_dianzan.dianzan 的文字
+        String recordText; // 写入 cf2_dianzan.dianzan 的文字
 
         if (lastTime == 0) {
             // 首次点赞
@@ -134,18 +134,18 @@ public class UserService {
         }
 
         // 2. 更新用户：点赞次数+1、QB+奖励、累计获得QB+奖励、记录本次点赞时间
-        jdbc.update("UPDATE cf_user SET dianzancount = dianzancount + 1, qb = qb + :qb, "
+        jdbc.update("UPDATE cf2_user SET dianzancount = dianzancount + 1, qb = qb + :qb, "
                         + "leijihuode_qb = leijihuode_qb + :qb, lastdianzantime = :now WHERE userid = :userid",
                 map("qb", qbGained, "now", now, "userid", userid));
 
         // 3. 写入点赞记录（后台可以查到）
-        jdbc.update("INSERT INTO cf_dianzan (userid, username, dianzan, dianzantime) "
+        jdbc.update("INSERT INTO cf2_dianzan (userid, username, dianzan, dianzantime) "
                         + "VALUES (:userid, :username, :dianzan, :now)",
                 map("userid", userid, "username", user.get("username"), "dianzan", recordText, "now", now));
 
         // 4. 查一下最新余额一起返回，前端可以直接刷新显示
         Integer newQb = jdbc.queryForObject(
-                "SELECT qb FROM cf_user WHERE userid = :userid", map("userid", userid), Integer.class);
+                "SELECT qb FROM cf2_user WHERE userid = :userid", map("userid", userid), Integer.class);
 
         Map<String, Object> result = new LinkedHashMap<String, Object>();
         result.put("message", message);
@@ -158,8 +158,8 @@ public class UserService {
     public PageResult dianzanRecords(Integer userid, Integer page) {
         String where = " WHERE userid = :userid";
         return dbHelper.queryPage(
-                "SELECT * FROM cf_dianzan" + where,
-                "SELECT COUNT(*) FROM cf_dianzan" + where,
+                "SELECT * FROM cf2_dianzan" + where,
+                "SELECT COUNT(*) FROM cf2_dianzan" + where,
                 " ORDER BY dianzantime DESC, id DESC",
                 map("userid", userid), page, 10);
     }
@@ -173,7 +173,7 @@ public class UserService {
         Map<String, Object> user = getUser(userid);
         Map<String, Object> depot = getDepot(userid);
         Long total = jdbc.queryForObject(
-                "SELECT COUNT(*) FROM cf_dianzan", Collections.<String, Object>emptyMap(), Long.class);
+                "SELECT COUNT(*) FROM cf2_dianzan", Collections.<String, Object>emptyMap(), Long.class);
 
         Map<String, Object> result = new LinkedHashMap<String, Object>();
         result.put("myqb", user.get("qb"));

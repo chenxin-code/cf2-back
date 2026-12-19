@@ -43,7 +43,7 @@ public class ZhanbuService {
 
     /**
      * 占卜奖池里的 7 把永久武器。
-     * key 就是 cf_depot 表里对应的武器数量列名（同时也是老项目图片的文件名），value 是中文名。
+     * key 就是 cf2_depot 表里对应的武器数量列名（同时也是老项目图片的文件名），value 是中文名。
      * 使用 LinkedHashMap 保持插入顺序，前端按这个顺序展示 7 个武器选项。
      */
     private static final Map<String, String> WEAPONS = new LinkedHashMap<String, String>();
@@ -58,9 +58,9 @@ public class ZhanbuService {
         WEAPONS.put("jiguang", "极光");
     }
 
-    /** 查询某个用户的占卜数据（cf_zhanbu 表：zhanbuqiu 占卜球 / zhongjiang_count 中奖次数 / fanpai_count 翻牌次数 / cost 消费QB） */
+    /** 查询某个用户的占卜数据（cf2_zhanbu 表：zhanbuqiu 占卜球 / zhongjiang_count 中奖次数 / fanpai_count 翻牌次数 / cost 消费QB） */
     private Map<String, Object> getZhanbu(Integer userid, boolean forUpdate) {
-        String sql = "SELECT * FROM cf_zhanbu WHERE userid = :userid" + (forUpdate ? " FOR UPDATE" : "");
+        String sql = "SELECT * FROM cf2_zhanbu WHERE userid = :userid" + (forUpdate ? " FOR UPDATE" : "");
         List<Map<String, Object>> rows = jdbc.queryForList(sql, map("userid", userid));
         if (rows.isEmpty()) {
             throw new BizException("占卜数据不存在");
@@ -117,7 +117,7 @@ public class ZhanbuService {
 
         // 1. 校验 QB 余额（SELECT ... FOR UPDATE 锁住这一行，防止并发重复消费）
         List<Integer> qbRows = jdbc.queryForList(
-                "SELECT qb FROM cf_user WHERE userid = :userid FOR UPDATE", map("userid", userid), Integer.class);
+                "SELECT qb FROM cf2_user WHERE userid = :userid FOR UPDATE", map("userid", userid), Integer.class);
         int curQb = qbRows.isEmpty() || qbRows.get(0) == null ? 0 : qbRows.get(0);
         if (curQb < qb) {
             throw new BizException("抱歉！你的QB不足！");
@@ -128,15 +128,15 @@ public class ZhanbuService {
         String goumaiText = (qb == 10) ? "消费10QB购买1个占卜球" : "消费100QB购买11个占卜球";
 
         // 3. 扣 QB
-        jdbc.update("UPDATE cf_user SET qb = qb - :qb WHERE userid = :userid",
+        jdbc.update("UPDATE cf2_user SET qb = qb - :qb WHERE userid = :userid",
                 map("qb", qb, "userid", userid));
 
         // 4. 占卜数据：累计消费 + 占卜球数量增加
-        jdbc.update("UPDATE cf_zhanbu SET cost = cost + :qb, zhanbuqiu = zhanbuqiu + :balls WHERE userid = :userid",
+        jdbc.update("UPDATE cf2_zhanbu SET cost = cost + :qb, zhanbuqiu = zhanbuqiu + :balls WHERE userid = :userid",
                 map("qb", qb, "balls", balls, "userid", userid));
 
         // 5. 写购买记录（后台可以查到）
-        jdbc.update("INSERT INTO cf_zhanbu_goumai (userid, username, goumai, goumaitime) "
+        jdbc.update("INSERT INTO cf2_zhanbu_goumai (userid, username, goumai, goumaitime) "
                         + "VALUES (:userid, :username, :goumai, :goumaiTime)",
                 map("userid", userid, "username", username, "goumai", goumaiText, "goumaiTime", TimeUtil.now()));
 
@@ -184,7 +184,7 @@ public class ZhanbuService {
         int now = TimeUtil.now();
 
         // 3. 扣除占卜球并累计翻牌次数
-        jdbc.update("UPDATE cf_zhanbu SET zhanbuqiu = zhanbuqiu - 1, fanpai_count = fanpai_count + 1 "
+        jdbc.update("UPDATE cf2_zhanbu SET zhanbuqiu = zhanbuqiu - 1, fanpai_count = fanpai_count + 1 "
                 + "WHERE userid = :userid", map("userid", userid));
 
         // 4. 随机判定（完全复刻老项目 jiekou/zhanbu.php）：
@@ -216,13 +216,13 @@ public class ZhanbuService {
             tishi = "获得" + weaponName + "(永久)   已发往游戏仓库";
 
             // 中奖次数 +1
-            jdbc.update("UPDATE cf_zhanbu SET zhongjiang_count = zhongjiang_count + 1 WHERE userid = :userid",
+            jdbc.update("UPDATE cf2_zhanbu SET zhongjiang_count = zhongjiang_count + 1 WHERE userid = :userid",
                     map("userid", userid));
             // 武器入库：对应武器列 +1、武器总数 count +1、英雄级(V)总数 v_count +1
-            jdbc.update("UPDATE cf_depot SET " + weaponKey + " = " + weaponKey + " + 1, "
+            jdbc.update("UPDATE cf2_depot SET " + weaponKey + " = " + weaponKey + " + 1, "
                     + "count = count + 1, v_count = v_count + 1 WHERE userid = :userid", map("userid", userid));
             // 写翻牌记录，中奖记录会展示在“中奖公告”里
-            jdbc.update("INSERT INTO cf_zhanbu_fanpai "
+            jdbc.update("INSERT INTO cf2_zhanbu_fanpai "
                             + "(userid, username, fanpai, fanpaitime, fanpaiobj, fanpaimubiao, is_gonggao) "
                             + "VALUES (:userid, :username, :fanpai, :fanpaiTime, :fanpaiobj, :fanpaimubiao, 1)",
                     map("userid", userid, "username", username, "fanpai", weaponName + "（永久）",
@@ -257,10 +257,10 @@ public class ZhanbuService {
             tishi = "获得" + reward + "CF点 请查收";
 
             // CF点入账
-            jdbc.update("UPDATE cf_depot SET cfdian = cfdian + :reward WHERE userid = :userid",
+            jdbc.update("UPDATE cf2_depot SET cfdian = cfdian + :reward WHERE userid = :userid",
                     map("reward", reward, "userid", userid));
             // 写翻牌记录（不公告）
-            jdbc.update("INSERT INTO cf_zhanbu_fanpai "
+            jdbc.update("INSERT INTO cf2_zhanbu_fanpai "
                             + "(userid, username, fanpai, fanpaitime, fanpaiobj, fanpaimubiao, is_gonggao) "
                             + "VALUES (:userid, :username, :fanpai, :fanpaiTime, :fanpaiobj, :fanpaimubiao, 0)",
                     map("userid", userid, "username", username, "fanpai", reward + "CF点",
@@ -281,9 +281,9 @@ public class ZhanbuService {
         // 最新的占卜数据与余额，前端拿到后直接更新统计区和顶部资产
         result.put("zhanbu", getZhanbu(userid, false));
         result.put("myQb", jdbc.queryForObject(
-                "SELECT qb FROM cf_user WHERE userid = :userid", map("userid", userid), Integer.class));
+                "SELECT qb FROM cf2_user WHERE userid = :userid", map("userid", userid), Integer.class));
         result.put("myCfdian", jdbc.queryForObject(
-                "SELECT cfdian FROM cf_depot WHERE userid = :userid", map("userid", userid), Integer.class));
+                "SELECT cfdian FROM cf2_depot WHERE userid = :userid", map("userid", userid), Integer.class));
         return result;
     }
 
@@ -316,8 +316,8 @@ public class ZhanbuService {
     public PageResult records(Integer userid, Integer page) {
         String where = " WHERE userid = :userid";
         return dbHelper.queryPage(
-                "SELECT * FROM cf_zhanbu_fanpai" + where,
-                "SELECT COUNT(*) FROM cf_zhanbu_fanpai" + where,
+                "SELECT * FROM cf2_zhanbu_fanpai" + where,
+                "SELECT COUNT(*) FROM cf2_zhanbu_fanpai" + where,
                 " ORDER BY fanpaitime DESC, id DESC",
                 map("userid", userid), page, 10);
     }
@@ -326,21 +326,21 @@ public class ZhanbuService {
     public PageResult buyRecords(Integer userid, Integer page) {
         String where = " WHERE userid = :userid";
         return dbHelper.queryPage(
-                "SELECT * FROM cf_zhanbu_goumai" + where,
-                "SELECT COUNT(*) FROM cf_zhanbu_goumai" + where,
+                "SELECT * FROM cf2_zhanbu_goumai" + where,
+                "SELECT COUNT(*) FROM cf2_zhanbu_goumai" + where,
                 " ORDER BY goumaitime DESC, id DESC",
                 map("userid", userid), page, 10);
     }
 
     /**
-     * 全站中奖公告（cf_zhanbu_fanpai 里 is_gonggao=1 的记录，按时间倒序）。
-     * 关联 cf_user 取出中奖人头像和最新用户名。
+     * 全站中奖公告（cf2_zhanbu_fanpai 里 is_gonggao=1 的记录，按时间倒序）。
+     * 关联 cf2_user 取出中奖人头像和最新用户名。
      */
     public List<Map<String, Object>> gonggao() {
         return jdbc.queryForList(
                 "SELECT f.id, f.userid, f.username, f.fanpai, f.fanpaitime, f.fanpaiobj, f.fanpaimubiao, "
                         + "f.is_gonggao, u.head "
-                        + "FROM cf_zhanbu_fanpai f LEFT JOIN cf_user u ON f.userid = u.userid "
+                        + "FROM cf2_zhanbu_fanpai f LEFT JOIN cf2_user u ON f.userid = u.userid "
                         + "WHERE f.is_gonggao = 1 ORDER BY f.fanpaitime DESC, f.id DESC", map());
     }
 }

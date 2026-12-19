@@ -22,7 +22,7 @@ public class AdminGoodsService {
 
     /** 全部商品（按商品ID升序） */
     public List<Map<String, Object>> goods() {
-        return jdbc.queryForList("SELECT * FROM cf_goods ORDER BY goodsid ASC", map());
+        return jdbc.queryForList("SELECT * FROM cf2_goods ORDER BY goodsid ASC", map());
     }
 
     /**
@@ -43,7 +43,7 @@ public class AdminGoodsService {
 
         // 1. 查当前折扣
         List<Integer> rows = jdbc.queryForList(
-                "SELECT zhekou FROM cf_goods WHERE goodsid = :goodsid",
+                "SELECT zhekou FROM cf2_goods WHERE goodsid = :goodsid",
                 map("goodsid", goodsid), Integer.class);
         if (rows.isEmpty()) {
             throw new BizException("商品不存在");
@@ -54,7 +54,7 @@ public class AdminGoodsService {
         }
 
         // 2. 更新折扣
-        int updated = jdbc.update("UPDATE cf_goods SET zhekou = :zhekou WHERE goodsid = :goodsid",
+        int updated = jdbc.update("UPDATE cf2_goods SET zhekou = :zhekou WHERE goodsid = :goodsid",
                 map("zhekou", zhekou, "goodsid", goodsid));
         if (updated <= 0) {
             throw new BizException("修改失败！");
@@ -80,14 +80,14 @@ public class AdminGoodsService {
 
         // 1. 锁定商品行，避免并发进货时读到旧库存
         List<Map<String, Object>> rows = jdbc.queryForList(
-                "SELECT * FROM cf_goods WHERE goodsid = :goodsid FOR UPDATE", map("goodsid", goodsid));
+                "SELECT * FROM cf2_goods WHERE goodsid = :goodsid FOR UPDATE", map("goodsid", goodsid));
         if (rows.isEmpty()) {
             throw new BizException("商品不存在");
         }
         String goodsname = String.valueOf(rows.get(0).get("goodsname"));
 
         // 2. 库存增加
-        int updated = jdbc.update("UPDATE cf_goods SET number = number + :x WHERE goodsid = :goodsid",
+        int updated = jdbc.update("UPDATE cf2_goods SET number = number + :x WHERE goodsid = :goodsid",
                 map("x", x, "goodsid", goodsid));
         if (updated <= 0) {
             throw new BizException(goodsname + "×" + x + "件进货失败！");
@@ -95,7 +95,7 @@ public class AdminGoodsService {
 
         // 3. 查最新库存并拼提示语
         Integer number = jdbc.queryForObject(
-                "SELECT number FROM cf_goods WHERE goodsid = :goodsid", map("goodsid", goodsid), Integer.class);
+                "SELECT number FROM cf2_goods WHERE goodsid = :goodsid", map("goodsid", goodsid), Integer.class);
         return goodsname + "×" + x + "件进货成功！当前" + goodsname + "库存量：" + number + "件";
     }
 
@@ -105,7 +105,7 @@ public class AdminGoodsService {
             throw new BizException("请选择商品");
         }
         List<String> rows = jdbc.queryForList(
-                "SELECT goodsname FROM cf_goods WHERE goodsid = :goodsid",
+                "SELECT goodsname FROM cf2_goods WHERE goodsid = :goodsid",
                 map("goodsid", goodsid), String.class);
         if (rows.isEmpty()) {
             throw new BizException("商品不存在");

@@ -5,13 +5,13 @@ import java.io.Serializable;
 /**
  * 登录成功的后台管理员信息，会保存到 HttpSession 里。
  *
- * <p>字段对应 cf_manager 表：managerid、managername。</p>
+ * <p>字段对应 cf2_manager 表：managerid、managername。</p>
  */
 public class AdminUser implements Serializable {
 
     private static final long serialVersionUID = 1L;
 
-    /** 管理员 ID（对应 cf_manager.managerid） */
+    /** 管理员 ID（对应 cf2_manager.managerid） */
     private Integer managerid;
 
     /** 管理员账号名 */

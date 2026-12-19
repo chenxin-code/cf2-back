@@ -73,7 +73,7 @@ public class GuagualeService {
         }
     }
 
-    /** 六把可刮武器的规则表，key 即 cf_depot 表里的武器列名（王者之心是 k_count 那一类） */
+    /** 六把可刮武器的规则表，key 即 cf2_depot 表里的武器列名（王者之心是 k_count 那一类） */
     private static final Map<String, Rule> RULES = new LinkedHashMap<String, Rule>();
 
     static {
@@ -100,9 +100,9 @@ public class GuagualeService {
     /** ss 的小奖表：12、66、72、20、28、77、40、88、99、50 → 1 分 */
     private static final Set<Integer> SS_1 = new HashSet<Integer>(Arrays.asList(12, 66, 72, 20, 28, 77, 40, 88, 99, 50));
 
-    /** 查询某个用户的刮刮乐数据（cf_guaguale：jifen 积分 / guaguaka 刮刮卡 / guaka_count 刮卡次数 / pay 花费QB） */
+    /** 查询某个用户的刮刮乐数据（cf2_guaguale：jifen 积分 / guaguaka 刮刮卡 / guaka_count 刮卡次数 / pay 花费QB） */
     private Map<String, Object> getGuaguale(Integer userid, boolean forUpdate) {
-        String sql = "SELECT * FROM cf_guaguale WHERE userid = :userid" + (forUpdate ? " FOR UPDATE" : "");
+        String sql = "SELECT * FROM cf2_guaguale WHERE userid = :userid" + (forUpdate ? " FOR UPDATE" : "");
         List<Map<String, Object>> rows = jdbc.queryForList(sql, map("userid", userid));
         if (rows.isEmpty()) {
             throw new BizException("刮刮乐数据不存在");
@@ -165,7 +165,7 @@ public class GuagualeService {
 
         // 1. 锁定并检查 QB 余额
         List<Integer> qbRows = jdbc.queryForList(
-                "SELECT qb FROM cf_user WHERE userid = :userid FOR UPDATE", map("userid", userid), Integer.class);
+                "SELECT qb FROM cf2_user WHERE userid = :userid FOR UPDATE", map("userid", userid), Integer.class);
         int curQb = qbRows.isEmpty() || qbRows.get(0) == null ? 0 : qbRows.get(0);
         if (curQb < qb) {
             throw new BizException("抱歉！你的QB不足！");
@@ -178,19 +178,19 @@ public class GuagualeService {
         String chongzhi2 = (qb == 10) ? "1张" : "11张";
 
         // 3. 扣 QB
-        jdbc.update("UPDATE cf_user SET qb = qb - :qb WHERE userid = :userid",
+        jdbc.update("UPDATE cf2_user SET qb = qb - :qb WHERE userid = :userid",
                 map("qb", qb, "userid", userid));
 
         // 4. 刮刮乐数据：累计花费 + 刮刮卡数量增加
-        jdbc.update("UPDATE cf_guaguale SET pay = pay + :qb, guaguaka = guaguaka + :cards WHERE userid = :userid",
+        jdbc.update("UPDATE cf2_guaguale SET pay = pay + :qb, guaguaka = guaguaka + :cards WHERE userid = :userid",
                 map("qb", qb, "cards", cards, "userid", userid));
 
         // 5. 赠送的 CF点直接进游戏仓库
-        jdbc.update("UPDATE cf_depot SET cfdian = cfdian + :cfdian WHERE userid = :userid",
+        jdbc.update("UPDATE cf2_depot SET cfdian = cfdian + :cfdian WHERE userid = :userid",
                 map("cfdian", cfdian, "userid", userid));
 
         // 6. 写充值记录（后台可查）
-        jdbc.update("INSERT INTO cf_guaguale_chongzhi (userid, username, chongzhi1, chongzhi2, chongzhitime) "
+        jdbc.update("INSERT INTO cf2_guaguale_chongzhi (userid, username, chongzhi1, chongzhi2, chongzhitime) "
                         + "VALUES (:userid, :username, :chongzhi1, :chongzhi2, :chongzhiTime)",
                 map("userid", userid, "username", username, "chongzhi1", chongzhi1,
                         "chongzhi2", chongzhi2, "chongzhiTime", TimeUtil.now()));
@@ -224,7 +224,7 @@ public class GuagualeService {
         }
 
         // 3. 消耗 1 张刮刮卡，刮卡次数 +1
-        jdbc.update("UPDATE cf_guaguale SET guaguaka = guaguaka - 1, guaka_count = guaka_count + 1 "
+        jdbc.update("UPDATE cf2_guaguale SET guaguaka = guaguaka - 1, guaka_count = guaka_count + 1 "
                 + "WHERE userid = :userid", map("userid", userid));
 
         // 4. 服务器随机（范围与老项目 PHP 的 rand(min, max) 完全一致，两端都包含）
@@ -239,7 +239,7 @@ public class GuagualeService {
         boolean weaponWin = false;  // 是否中了永久武器
         boolean gonggao = false;    // 是否写入全站公告
         String resultText;          // 给玩家看的结果文字
-        String record;              // 写入 cf_guaguale_guaka.guaka 的文字
+        String record;              // 写入 cf2_guaguale_guaka.guaka 的文字
 
         if (S_200.contains(s)) {
             // 直接中 200 积分
@@ -298,7 +298,7 @@ public class GuagualeService {
 
         // 6. 积分入账
         if (jifen > 0) {
-            jdbc.update("UPDATE cf_guaguale SET jifen = jifen + :jifen WHERE userid = :userid",
+            jdbc.update("UPDATE cf2_guaguale SET jifen = jifen + :jifen WHERE userid = :userid",
                     map("jifen", jifen, "userid", userid));
         }
 
@@ -306,18 +306,18 @@ public class GuagualeService {
         if (weaponWin) {
             if (rule.special) {
                 // 王者之心：武器列 +1、武器总数 count +1、王者级(K)数量 k_count +1
-                jdbc.update("UPDATE cf_depot SET wangzhezhixin = wangzhezhixin + 1, "
+                jdbc.update("UPDATE cf2_depot SET wangzhezhixin = wangzhezhixin + 1, "
                         + "count = count + 1, k_count = k_count + 1 WHERE userid = :userid", map("userid", userid));
             } else {
                 // 其它英雄级武器：武器列 +1、武器总数 count +1、英雄级(V)数量 v_count +1
-                jdbc.update("UPDATE cf_depot SET " + obj + " = " + obj + " + 1, "
+                jdbc.update("UPDATE cf2_depot SET " + obj + " = " + obj + " + 1, "
                         + "count = count + 1, v_count = v_count + 1 WHERE userid = :userid", map("userid", userid));
             }
         }
 
         // 8. 写刮卡记录（guakaobj 始终记中文名；是否公告见上面的 gonggao 标记）
         int now = TimeUtil.now();
-        jdbc.update("INSERT INTO cf_guaguale_guaka "
+        jdbc.update("INSERT INTO cf2_guaguale_guaka "
                         + "(userid, username, guaka, guakatime, guakaobj, is_gonggao) "
                         + "VALUES (:userid, :username, :guaka, :guakaTime, :guakaobj, :isGonggao)",
                 map("userid", userid, "username", username, "guaka", record,
@@ -333,9 +333,9 @@ public class GuagualeService {
         result.put("record", record);
         result.put("guaguale", getGuaguale(userid, false));
         result.put("myQb", jdbc.queryForObject(
-                "SELECT qb FROM cf_user WHERE userid = :userid", map("userid", userid), Integer.class));
+                "SELECT qb FROM cf2_user WHERE userid = :userid", map("userid", userid), Integer.class));
         result.put("myCfdian", jdbc.queryForObject(
-                "SELECT cfdian FROM cf_depot WHERE userid = :userid", map("userid", userid), Integer.class));
+                "SELECT cfdian FROM cf2_depot WHERE userid = :userid", map("userid", userid), Integer.class));
         return result;
     }
 
@@ -385,16 +385,16 @@ public class GuagualeService {
         }
 
         // 3. 扣积分
-        jdbc.update("UPDATE cf_guaguale SET jifen = jifen - :cost WHERE userid = :userid",
+        jdbc.update("UPDATE cf2_guaguale SET jifen = jifen - :cost WHERE userid = :userid",
                 map("cost", rule.exchangeCost, "userid", userid));
 
         // 4. 武器入库：武器列 +1、武器总数 count +1、英雄级(V)数量 v_count +1
-        jdbc.update("UPDATE cf_depot SET " + key + " = " + key + " + 1, "
+        jdbc.update("UPDATE cf2_depot SET " + key + " = " + key + " + 1, "
                 + "count = count + 1, v_count = v_count + 1 WHERE userid = :userid", map("userid", userid));
 
         // 5. 写兑换记录（文字格式与老项目数据库保持一致，后台筛选会用到）
         String duihuanText = "使用" + rule.exchangeCost + "积分兑换了" + rule.name + "（永久）";
-        jdbc.update("INSERT INTO cf_guaguale_duihuan (userid, username, duihuan, duihuantime) "
+        jdbc.update("INSERT INTO cf2_guaguale_duihuan (userid, username, duihuan, duihuantime) "
                         + "VALUES (:userid, :username, :duihuan, :duihuanTime)",
                 map("userid", userid, "username", username, "duihuan", duihuanText, "duihuanTime", TimeUtil.now()));
 
@@ -405,8 +405,8 @@ public class GuagualeService {
     public PageResult chongzhiRecords(Integer userid, Integer page) {
         String where = " WHERE userid = :userid";
         return dbHelper.queryPage(
-                "SELECT * FROM cf_guaguale_chongzhi" + where,
-                "SELECT COUNT(*) FROM cf_guaguale_chongzhi" + where,
+                "SELECT * FROM cf2_guaguale_chongzhi" + where,
+                "SELECT COUNT(*) FROM cf2_guaguale_chongzhi" + where,
                 " ORDER BY chongzhitime DESC, id DESC",
                 map("userid", userid), page, 10);
     }
@@ -415,8 +415,8 @@ public class GuagualeService {
     public PageResult guakaRecords(Integer userid, Integer page) {
         String where = " WHERE userid = :userid";
         return dbHelper.queryPage(
-                "SELECT * FROM cf_guaguale_guaka" + where,
-                "SELECT COUNT(*) FROM cf_guaguale_guaka" + where,
+                "SELECT * FROM cf2_guaguale_guaka" + where,
+                "SELECT COUNT(*) FROM cf2_guaguale_guaka" + where,
                 " ORDER BY guakatime DESC, id DESC",
                 map("userid", userid), page, 10);
     }
@@ -425,8 +425,8 @@ public class GuagualeService {
     public PageResult duihuanRecords(Integer userid, Integer page) {
         String where = " WHERE userid = :userid";
         return dbHelper.queryPage(
-                "SELECT * FROM cf_guaguale_duihuan" + where,
-                "SELECT COUNT(*) FROM cf_guaguale_duihuan" + where,
+                "SELECT * FROM cf2_guaguale_duihuan" + where,
+                "SELECT COUNT(*) FROM cf2_guaguale_duihuan" + where,
                 " ORDER BY duihuantime DESC, id DESC",
                 map("userid", userid), page, 10);
     }
@@ -435,7 +435,7 @@ public class GuagualeService {
     public List<Map<String, Object>> gonggao() {
         return jdbc.queryForList(
                 "SELECT g.id, g.userid, g.username, g.guaka, g.guakatime, g.guakaobj, g.is_gonggao, u.head "
-                        + "FROM cf_guaguale_guaka g LEFT JOIN cf_user u ON g.userid = u.userid "
+                        + "FROM cf2_guaguale_guaka g LEFT JOIN cf2_user u ON g.userid = u.userid "
                         + "WHERE g.is_gonggao = 1 ORDER BY g.guakatime DESC, g.id DESC", map());
     }
 }

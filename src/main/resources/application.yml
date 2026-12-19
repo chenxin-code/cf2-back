@@ -20,10 +20,10 @@ spring:
   datasource:
     # MySQL 8 的驱动类名
     driver-class-name: com.mysql.cj.jdbc.Driver
-    # 连接本地 MySQL 3306 端口上的 cf 数据库（老数据库，表结构保持原样）
+    # 连接本地 MySQL 3306 端口上的 cf2 数据库（由老库 cf 复制而来，表名统一用 cf2_ 前缀）
     # useUnicode + characterEncoding=utf8 保证中文正常读写
     # serverTimezone=Asia/Shanghai 保证时间换算使用北京时间
-    url: jdbc:mysql://127.0.0.1:3306/cf?useUnicode=true&characterEncoding=utf8&useSSL=false&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true
+    url: jdbc:mysql://127.0.0.1:3306/cf2?useUnicode=true&characterEncoding=utf8&useSSL=false&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true
     username: root
     # 本地 root 是空密码
     password: ""

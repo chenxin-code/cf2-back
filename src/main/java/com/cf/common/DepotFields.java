@@ -5,12 +5,12 @@ import java.util.HashSet;
 import java.util.Set;
 
 /**
- * cf_depot（游戏仓库）表里所有“道具数量列”的白名单。
+ * cf2_depot（游戏仓库）表里所有“道具数量列”的白名单。
  *
  * <p>仓库表的设计是“一个道具一列”：huoqilin 列存火麒麟数量，sishen 列存死神数量……
  * 所以更新某个道具时，SQL 里需要把列名拼进去，例如：</p>
  * <pre>
- *   UPDATE cf_depot SET huoqilin = huoqilin + 1, count = count + 1 WHERE userid = ?
+ *   UPDATE cf2_depot SET huoqilin = huoqilin + 1, count = count + 1 WHERE userid = ?
  * </pre>
  *
  * <p>因为 SQL 的列名不能用 ? 占位符传参，只能拼字符串。
@@ -19,7 +19,7 @@ import java.util.Set;
  */
 public class DepotFields {
 
-    /** 允许动态拼接的道具列名（与数据库 cf_depot 表的列完全一致） */
+    /** 允许动态拼接的道具列名（与数据库 cf2_depot 表的列完全一致） */
     private static final Set<String> COLUMNS = new HashSet<String>(Arrays.asList(
             "shenpanzhe", "ling", "fuchouzhe", "huoqilin", "qilin", "wuying", "heiwushi",
             "wangzhezhixin", "leishen", "heilong", "heiqishi", "sishen", "qianbian",

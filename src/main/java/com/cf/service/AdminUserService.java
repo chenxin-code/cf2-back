@@ -51,8 +51,8 @@ public class AdminUserService {
         String columns = "userid, username, showpassword, head, qb, leijihuode_qb, dianzancount, lastdianzantime, "
                 + "loginroot, dianzanroot, chatroot, registertime";
         return dbHelper.queryPage(
-                "SELECT " + columns + " FROM cf_user" + where.sql(),
-                "SELECT COUNT(*) FROM cf_user" + where.sql(),
+                "SELECT " + columns + " FROM cf2_user" + where.sql(),
+                "SELECT COUNT(*) FROM cf2_user" + where.sql(),
                 " ORDER BY registertime ASC, userid ASC",
                 where.params(),
                 ParamUtil.qInt(params, "page"),
@@ -88,7 +88,7 @@ public class AdminUserService {
 
         // 2. 查出当前值
         List<Integer> rows = jdbc.queryForList(
-                "SELECT " + field + " FROM cf_user WHERE userid = :userid",
+                "SELECT " + field + " FROM cf2_user WHERE userid = :userid",
                 map("userid", userid), Integer.class);
         if (rows.isEmpty() || rows.get(0) == null) {
             throw new BizException("修改失败");
@@ -96,7 +96,7 @@ public class AdminUserService {
 
         // 3. 翻转：1 → 0，0 → 1
         int next = rows.get(0).intValue() == 1 ? 0 : 1;
-        int updated = jdbc.update("UPDATE cf_user SET " + field + " = :next WHERE userid = :userid",
+        int updated = jdbc.update("UPDATE cf2_user SET " + field + " = :next WHERE userid = :userid",
                 map("next", next, "userid", userid));
         if (updated <= 0) {
             throw new BizException("修改失败");
@@ -120,8 +120,8 @@ public class AdminUserService {
             where.raw("k_count = 0", null);
         }
         return dbHelper.queryPage(
-                "SELECT * FROM cf_depot" + where.sql(),
-                "SELECT COUNT(*) FROM cf_depot" + where.sql(),
+                "SELECT * FROM cf2_depot" + where.sql(),
+                "SELECT COUNT(*) FROM cf2_depot" + where.sql(),
                 " ORDER BY userid ASC",
                 where.params(),
                 ParamUtil.qInt(params, "page"),
@@ -134,7 +134,7 @@ public class AdminUserService {
             throw new BizException("请指定用户");
         }
         List<Map<String, Object>> rows = jdbc.queryForList(
-                "SELECT * FROM cf_depot WHERE userid = :userid", map("userid", userid));
+                "SELECT * FROM cf2_depot WHERE userid = :userid", map("userid", userid));
         if (rows.isEmpty()) {
             throw new BizException("仓库数据不存在");
         }
@@ -148,8 +148,8 @@ public class AdminUserService {
                 .eq("userid", ParamUtil.qInt(params, "userid"));
         applyZhongjiangFilter(where, ParamUtil.q(params, "is_zhongjiang"));
         return dbHelper.queryPage(
-                "SELECT * FROM cf_zhanbu" + where.sql(),
-                "SELECT COUNT(*) FROM cf_zhanbu" + where.sql(),
+                "SELECT * FROM cf2_zhanbu" + where.sql(),
+                "SELECT COUNT(*) FROM cf2_zhanbu" + where.sql(),
                 " ORDER BY userid ASC",
                 where.params(),
                 ParamUtil.qInt(params, "page"),
@@ -162,8 +162,8 @@ public class AdminUserService {
                 .like("username", ParamUtil.q(params, "username"))
                 .eq("userid", ParamUtil.qInt(params, "userid"));
         return dbHelper.queryPage(
-                "SELECT * FROM cf_guaguale" + where.sql(),
-                "SELECT COUNT(*) FROM cf_guaguale" + where.sql(),
+                "SELECT * FROM cf2_guaguale" + where.sql(),
+                "SELECT COUNT(*) FROM cf2_guaguale" + where.sql(),
                 " ORDER BY userid ASC",
                 where.params(),
                 ParamUtil.qInt(params, "page"),
@@ -177,8 +177,8 @@ public class AdminUserService {
                 .eq("userid", ParamUtil.qInt(params, "userid"));
         applyZhongjiangFilter(where, ParamUtil.q(params, "is_zhongjiang"));
         return dbHelper.queryPage(
-                "SELECT * FROM cf_shengcaibaoxiang" + where.sql(),
-                "SELECT COUNT(*) FROM cf_shengcaibaoxiang" + where.sql(),
+                "SELECT * FROM cf2_shengcaibaoxiang" + where.sql(),
+                "SELECT COUNT(*) FROM cf2_shengcaibaoxiang" + where.sql(),
                 " ORDER BY userid ASC",
                 where.params(),
                 ParamUtil.qInt(params, "page"),

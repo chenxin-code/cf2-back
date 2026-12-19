@@ -17,9 +17,9 @@ import java.util.Map;
  *         .like("username", username)
  *         .eq("userid", userid)
  *         .between("buytime", startTime, endTime);
- * jdbc.queryForList("SELECT * FROM cf_goods_buy" + where.sql(), where.params());
+ * jdbc.queryForList("SELECT * FROM cf2_goods_buy" + where.sql(), where.params());
  * </pre>
- * 生成的 SQL 是：SELECT * FROM cf_goods_buy WHERE 1=1 AND username LIKE :p1 AND userid = :p2 ...
+ * 生成的 SQL 是：SELECT * FROM cf2_goods_buy WHERE 1=1 AND username LIKE :p1 AND userid = :p2 ...
  *
  * <p>注意：col（列名）必须是代码里写死的常量，不能来自用户输入。</p>
  */

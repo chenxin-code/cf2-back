@@ -28,7 +28,7 @@ public class ChatController {
 
     /**
      * 聊天室页面说明：GET /api/chat/info
-     * 返回 { notice: "聊天室说明" }（对应 cf_notice.noticeid = 7）。
+     * 返回 { notice: "聊天室说明" }（对应 cf2_notice.noticeid = 7）。
      */
     @GetMapping("/info")
     public Result<Map<String, Object>> info() {

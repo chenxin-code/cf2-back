@@ -18,7 +18,7 @@ import java.util.Map;
  * </ol>
  *
  * <p>SQL 里的参数一律用 :参数名 的形式（命名参数），比如
- * {@code SELECT * FROM cf_dianzan WHERE userid = :userid}，
+ * {@code SELECT * FROM cf2_dianzan WHERE userid = :userid}，
  * 对应的值放在一个 Map 里，框架会帮我们安全地填进去，不会被 SQL 注入。</p>
  */
 @Component

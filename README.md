@@ -4,7 +4,7 @@
 只负责提供 JSON 接口，不再输出 HTML 页面；页面全部由前端工程 `D:/web/cf2-front` 负责。
 
 - 技术栈：**Spring Boot 2.7.10 + Java 8 + Spring JDBC（NamedParameterJdbcTemplate）**
-- 数据库：**继续连接本机 MySQL 80 的 `cf` 库，表结构完全不动**
+- 数据库：**本机 MySQL 80 的 `cf2` 库（由老库 `cf` 复制而来，表名统一为 `cf2_` 前缀，表结构不变）**
 - 端口：**8081**（老 PHP 项目用的是 8080，两个可以同时开，互不影响）
 - 代码里写了大量中文注释，适合 Java 萌新边看边学
 
@@ -73,7 +73,7 @@ cf2-back/
 
 ## 二、运行前准备
 
-1. **本机 MySQL 80 已启动**（Windows 服务名 `MySQL80`），账号 `root`、空密码，库名 `cf`。
+1. **本机 MySQL 80 已启动**（Windows 服务名 `MySQL80`），账号 `root`、空密码，库名 `cf2`（由老库 `cf` 复制并改为 `cf2_` 表名前缀）。
    - 数据库连接配置在 `src/main/resources/application.yml` 的 `spring.datasource` 下面，账号密码不一样就改那里。
 2. **JDK 8**：`D:/Java/jdk1.8.0_191`
 3. **Maven 3.8.8**：`D:/apache-maven-3.8.8`
@@ -141,9 +141,9 @@ JAVA_HOME=D:/Java/jdk1.8.0_191 D:/apache-maven-3.8.8/bin/mvn \
 Session 里：
 - `ok` → 普通用户（`LoginUser`，含 userid、username）
 - `yes` → 管理员（`AdminUser`，含 managerid、managername）
-- 每次请求用户接口时都会重新查 `cf_user.loginroot`，管理员把用户设为“禁止登录”后该用户会立刻被踢下线。
+- 每次请求用户接口时都会重新查 `cf2_user.loginroot`，管理员把用户设为“禁止登录”后该用户会立刻被踢下线。
 
-**密码规则**（与老库兼容，不能改）：
+**密码规则**（与老库一致，不能改）：
 - 普通用户：`md5(明文 + "ls1gyhzc45g4")`
 - 管理员：`md5(md5(md5("ls1gyhzc45g4" + 明文)))`
 
@@ -262,7 +262,7 @@ Session 里：
 
 ## 六、常见问题
 
-- **启动报数据库连接失败**：确认 MySQL80 服务在运行、`cf` 库存在、root 密码与 `application.yml` 一致。
+- **启动报数据库连接失败**：确认 MySQL80 服务在运行、`cf2` 库存在、root 密码与 `application.yml` 一致。
 - **端口 8081 被占用**：改 `application.yml` 里的 `server.port`，同时把前端 `vite.config.js` 的代理目标一起改掉。
 - **接口返回 401**：说明还没登录或 session 过期；先调 `/api/captcha` 拿验证码再登录（验证码和登录必须用同一个 Cookie 会话）。
 - **中文乱码**：数据库连接串里已经带了 `characterEncoding=utf8`；用命令行往接口发 JSON 时注意终端编码，建议用前端页面或 Postman 测试。

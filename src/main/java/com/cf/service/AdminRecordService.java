@@ -86,7 +86,7 @@ public class AdminRecordService {
     }
 
     /**
-     * 1. 商城购买记录（cf_goods_buy）
+     * 1. 商城购买记录（cf2_goods_buy）
      * 筛选：id、username、userid、buy(模糊)、buytime1/2(购买日期)、zhekou(全部|原价|9折|8折)
      */
     public Map<String, Object> goodsBuy(Map<String, String> params) {
@@ -99,22 +99,22 @@ public class AdminRecordService {
         } else if ("9折".equals(zhekou) || "8折".equals(zhekou)) {
             where.eq("zhekou", zhekou);
         }
-        return page("cf_goods_buy", where, " ORDER BY buytime DESC, userid ASC, id DESC", params);
+        return page("cf2_goods_buy", where, " ORDER BY buytime DESC, userid ASC, id DESC", params);
     }
 
     /**
-     * 2. 占卜购买记录（cf_zhanbu_goumai）
+     * 2. 占卜购买记录（cf2_zhanbu_goumai）
      * 筛选：id、username、userid、goumai(模糊)、goumaitime1/2
      */
     public Map<String, Object> zhanbuGoumai(Map<String, String> params) {
         SqlWhere where = base(new SqlWhere(), params)
                 .like("goumai", ParamUtil.q(params, "goumai"))
                 .dayRange("goumaitime", ParamUtil.q(params, "goumaitime1"), ParamUtil.q(params, "goumaitime2"));
-        return page("cf_zhanbu_goumai", where, " ORDER BY goumaitime DESC, userid ASC, id DESC", params);
+        return page("cf2_zhanbu_goumai", where, " ORDER BY goumaitime DESC, userid ASC, id DESC", params);
     }
 
     /**
-     * 3. 占卜翻牌记录（cf_zhanbu_fanpai）
+     * 3. 占卜翻牌记录（cf2_zhanbu_fanpai）
      * 筛选：id、username、userid、fanpai(精确：7个永久名或100~700CF点)、fanpaitime1/2、
      *      fanpaiobj(卡牌1/2/3)、fanpaimubiao(7个目标武器名)、is_gonggao(全部|公告|不公告)
      */
@@ -125,11 +125,11 @@ public class AdminRecordService {
         exact(where, "fanpaiobj", ParamUtil.q(params, "fanpaiobj"));
         exact(where, "fanpaimubiao", ParamUtil.q(params, "fanpaimubiao"));
         gonggao(where, ParamUtil.q(params, "is_gonggao"));
-        return page("cf_zhanbu_fanpai", where, " ORDER BY fanpaitime DESC, userid ASC, id DESC", params);
+        return page("cf2_zhanbu_fanpai", where, " ORDER BY fanpaitime DESC, userid ASC, id DESC", params);
     }
 
     /**
-     * 4. 刮刮乐充值记录（cf_guaguale_chongzhi）
+     * 4. 刮刮乐充值记录（cf2_guaguale_chongzhi）
      * 筛选：id、username、userid、chongzhi1(模糊)、chongzhi2(模糊)、chongzhitime1/2
      */
     public Map<String, Object> guagualeChongzhi(Map<String, String> params) {
@@ -137,11 +137,11 @@ public class AdminRecordService {
                 .like("chongzhi1", ParamUtil.q(params, "chongzhi1"))
                 .like("chongzhi2", ParamUtil.q(params, "chongzhi2"))
                 .dayRange("chongzhitime", ParamUtil.q(params, "chongzhitime1"), ParamUtil.q(params, "chongzhitime2"));
-        return page("cf_guaguale_chongzhi", where, " ORDER BY chongzhitime DESC, userid ASC, id DESC", params);
+        return page("cf2_guaguale_chongzhi", where, " ORDER BY chongzhitime DESC, userid ASC, id DESC", params);
     }
 
     /**
-     * 5. 刮刮乐刮卡记录（cf_guaguale_guaka）
+     * 5. 刮刮乐刮卡记录（cf2_guaguale_guaka）
      * 筛选：id、username、userid、guaka(模糊)、guakatime1/2、
      *      guakaobj(死神/无影/天龙/屠龙/修罗/王者之心)、is_gonggao(全部|公告|不公告)
      */
@@ -151,33 +151,33 @@ public class AdminRecordService {
                 .dayRange("guakatime", ParamUtil.q(params, "guakatime1"), ParamUtil.q(params, "guakatime2"));
         exact(where, "guakaobj", ParamUtil.q(params, "guakaobj"));
         gonggao(where, ParamUtil.q(params, "is_gonggao"));
-        return page("cf_guaguale_guaka", where, " ORDER BY guakatime DESC, userid ASC, id DESC", params);
+        return page("cf2_guaguale_guaka", where, " ORDER BY guakatime DESC, userid ASC, id DESC", params);
     }
 
     /**
-     * 6. 刮刮乐兑换记录（cf_guaguale_duihuan）
+     * 6. 刮刮乐兑换记录（cf2_guaguale_duihuan）
      * 筛选：id、username、userid、duihuan(精确：5种兑换文字)、duihuantime1/2
      */
     public Map<String, Object> guagualeDuihuan(Map<String, String> params) {
         SqlWhere where = base(new SqlWhere(), params);
         exact(where, "duihuan", ParamUtil.q(params, "duihuan"));
         where.dayRange("duihuantime", ParamUtil.q(params, "duihuantime1"), ParamUtil.q(params, "duihuantime2"));
-        return page("cf_guaguale_duihuan", where, " ORDER BY duihuantime DESC, userid ASC, id DESC", params);
+        return page("cf2_guaguale_duihuan", where, " ORDER BY duihuantime DESC, userid ASC, id DESC", params);
     }
 
     /**
-     * 7. 生财宝箱购买记录（cf_shengcaibaoxiang_goumai）
+     * 7. 生财宝箱购买记录（cf2_shengcaibaoxiang_goumai）
      * 筛选：id、username、userid、goumai(模糊)、goumaitime1/2
      */
     public Map<String, Object> baoxiangGoumai(Map<String, String> params) {
         SqlWhere where = base(new SqlWhere(), params)
                 .like("goumai", ParamUtil.q(params, "goumai"))
                 .dayRange("goumaitime", ParamUtil.q(params, "goumaitime1"), ParamUtil.q(params, "goumaitime2"));
-        return page("cf_shengcaibaoxiang_goumai", where, " ORDER BY goumaitime DESC, userid ASC, id DESC", params);
+        return page("cf2_shengcaibaoxiang_goumai", where, " ORDER BY goumaitime DESC, userid ASC, id DESC", params);
     }
 
     /**
-     * 8. 生财宝箱开箱记录（cf_shengcaibaoxiang_kaixiang）
+     * 8. 生财宝箱开箱记录（cf2_shengcaibaoxiang_kaixiang）
      * 筛选：id、username、userid、kaixiang(精确：1000/1100/1200/2000/5000/66600/88800CF点)、
      *      kaixiangtime1/2、is_gonggao(全部|公告|不公告)
      */
@@ -186,17 +186,17 @@ public class AdminRecordService {
         exact(where, "kaixiang", ParamUtil.q(params, "kaixiang"));
         where.dayRange("kaixiangtime", ParamUtil.q(params, "kaixiangtime1"), ParamUtil.q(params, "kaixiangtime2"));
         gonggao(where, ParamUtil.q(params, "is_gonggao"));
-        return page("cf_shengcaibaoxiang_kaixiang", where, " ORDER BY kaixiangtime DESC, userid ASC, id DESC", params);
+        return page("cf2_shengcaibaoxiang_kaixiang", where, " ORDER BY kaixiangtime DESC, userid ASC, id DESC", params);
     }
 
     /**
-     * 9. 点赞记录（cf_dianzan）
+     * 9. 点赞记录（cf2_dianzan）
      * 筛选：id、username、userid、dianzantime1/2、dianzan(精确：+10QB ~ +100QB、首赞+100QB)
      */
     public Map<String, Object> dianzan(Map<String, String> params) {
         SqlWhere where = base(new SqlWhere(), params)
                 .dayRange("dianzantime", ParamUtil.q(params, "dianzantime1"), ParamUtil.q(params, "dianzantime2"));
         exact(where, "dianzan", ParamUtil.q(params, "dianzan"));
-        return page("cf_dianzan", where, " ORDER BY dianzantime DESC, userid ASC, id DESC", params);
+        return page("cf2_dianzan", where, " ORDER BY dianzantime DESC, userid ASC, id DESC", params);
     }
 }

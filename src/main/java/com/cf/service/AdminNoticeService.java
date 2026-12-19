@@ -14,7 +14,7 @@ import static com.cf.common.ParamUtil.map;
 /**
  * 后台管理：公告 / 活动说明 / 告示的查询与修改。
  *
- * <p>cf_notice 表固定有 7 行：
+ * <p>cf2_notice 表固定有 7 行：
  * 1 首页公告、2 占卜说明、3 刮刮乐说明、4 生财宝箱说明、5 商城说明、6 站长公告、7 聊天室公告。</p>
  */
 @Service
@@ -25,7 +25,7 @@ public class AdminNoticeService {
 
     /** 全部公告（按 noticeid 升序） */
     public List<Map<String, Object>> list() {
-        return jdbc.queryForList("SELECT * FROM cf_notice ORDER BY noticeid ASC", map());
+        return jdbc.queryForList("SELECT * FROM cf2_notice ORDER BY noticeid ASC", map());
     }
 
     /**
@@ -45,7 +45,7 @@ public class AdminNoticeService {
 
         // 1. 查原内容
         List<Map<String, Object>> rows = jdbc.queryForList(
-                "SELECT content FROM cf_notice WHERE noticeid = :noticeid", map("noticeid", noticeid));
+                "SELECT content FROM cf2_notice WHERE noticeid = :noticeid", map("noticeid", noticeid));
         if (rows.isEmpty()) {
             throw new BizException("公告不存在");
         }
@@ -56,7 +56,7 @@ public class AdminNoticeService {
         }
 
         // 2. 更新内容
-        int updated = jdbc.update("UPDATE cf_notice SET content = :content WHERE noticeid = :noticeid",
+        int updated = jdbc.update("UPDATE cf2_notice SET content = :content WHERE noticeid = :noticeid",
                 map("content", content, "noticeid", noticeid));
         if (updated <= 0) {
             throw new BizException("修改失败！");

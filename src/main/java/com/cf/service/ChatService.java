@@ -27,7 +27,7 @@ public class ChatService {
     private UserService userService;
 
     /**
-     * 聊天室页面说明（cf_notice 表 noticeid=7 的内容）。
+     * 聊天室页面说明（cf2_notice 表 noticeid=7 的内容）。
      *
      * @return { notice: "聊天室说明文字" }
      */
@@ -40,8 +40,8 @@ public class ChatService {
     /**
      * 获取 id 大于 maxId 的聊天消息（按 id 从小到大）。
      *
-     * <p>表 cf_chat 只存了 userid，用户名和头像要去 cf_user 表里关联查询（LEFT JOIN）。
-     * 站长的消息 userid = -1，cf_user 里没有这条记录，所以用 CASE WHEN 特殊处理：
+     * <p>表 cf2_chat 只存了 userid，用户名和头像要去 cf2_user 表里关联查询（LEFT JOIN）。
+     * 站长的消息 userid = -1，cf2_user 里没有这条记录，所以用 CASE WHEN 特殊处理：
      * 用户名固定显示“站长”，头像留空（前端会显示默认头像）。</p>
      */
     public List<Map<String, Object>> messages(long maxId) {
@@ -50,7 +50,7 @@ public class ChatService {
                 + "c.message, c.sendtime, "
                 + "CASE WHEN c.userid = -1 THEN NULL ELSE u.head END AS head, "
                 + "c.is_zhanzhang "
-                + "FROM cf_chat c LEFT JOIN cf_user u ON c.userid = u.userid "
+                + "FROM cf2_chat c LEFT JOIN cf2_user u ON c.userid = u.userid "
                 + "WHERE c.id > :maxId ORDER BY c.id ASC";
         return jdbc.queryForList(sql, map("maxId", maxId));
     }
@@ -114,7 +114,7 @@ public class ChatService {
     /** 检查用户是否有聊天权限 */
     private void checkChatPermission(Integer userid) {
         List<Integer> roots = jdbc.queryForList(
-                "SELECT chatroot FROM cf_user WHERE userid = :userid",
+                "SELECT chatroot FROM cf2_user WHERE userid = :userid",
                 map("userid", userid), Integer.class);
         Integer chatroot = roots.isEmpty() ? null : roots.get(0);
         if (chatroot == null || chatroot != 1) {
@@ -124,7 +124,7 @@ public class ChatService {
 
     /** 插入一条聊天消息 */
     private void insertChat(int userid, String message, int isZhanzhang) {
-        jdbc.update("INSERT INTO cf_chat (userid, message, sendtime, is_zhanzhang) "
+        jdbc.update("INSERT INTO cf2_chat (userid, message, sendtime, is_zhanzhang) "
                         + "VALUES (:userid, :message, :sendtime, :is_zhanzhang)",
                 map("userid", userid, "message", message, "sendtime", TimeUtil.now(), "is_zhanzhang", isZhanzhang));
     }

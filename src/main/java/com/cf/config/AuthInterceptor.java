@@ -77,7 +77,7 @@ public class AuthInterceptor implements HandlerInterceptor {
     private Integer queryLoginRoot(Integer userid) {
         try {
             return jdbcTemplate.queryForObject(
-                    "SELECT loginroot FROM cf_user WHERE userid = ?", Integer.class, userid);
+                    "SELECT loginroot FROM cf2_user WHERE userid = ?", Integer.class, userid);
         } catch (Exception e) {
             // 查不到（用户被删了之类）就当作允许，让后续接口自己处理
             return 1;

@@ -94,7 +94,7 @@ public class AuthService {
 
         // 4. 按用户名查用户
         List<Map<String, Object>> users = jdbc.queryForList(
-                "SELECT * FROM cf_user WHERE username = :username",
+                "SELECT * FROM cf2_user WHERE username = :username",
                 map("username", username));
         if (users.isEmpty()) {
             throw new BizException("用户名或密码错误!");
@@ -130,7 +130,7 @@ public class AuthService {
         LoginUser loginUser = (LoginUser) session.getAttribute(SessionConst.USER);
         List<Map<String, Object>> rows = jdbc.queryForList(
                 "SELECT userid, username, head, qb, leijihuode_qb, dianzancount, loginroot, dianzanroot, chatroot "
-                        + "FROM cf_user WHERE userid = :userid",
+                        + "FROM cf2_user WHERE userid = :userid",
                 map("userid", loginUser.getUserid()));
         if (rows.isEmpty()) {
             throw new BizException("用户不存在，请重新登录");
@@ -191,7 +191,7 @@ public class AuthService {
         }
         // 6. 用户名是否已被注册
         Long count = jdbc.queryForObject(
-                "SELECT COUNT(*) FROM cf_user WHERE username = :username",
+                "SELECT COUNT(*) FROM cf2_user WHERE username = :username",
                 map("username", username), Long.class);
         if (count != null && count > 0) {
             throw new BizException("用户名已经存在!");
@@ -210,7 +210,7 @@ public class AuthService {
                 .addValue("password", encrypted)
                 .addValue("showpassword", password2)
                 .addValue("registertime", TimeUtil.now());
-        jdbc.update("INSERT INTO cf_user (username, password, showpassword, registertime) "
+        jdbc.update("INSERT INTO cf2_user (username, password, showpassword, registertime) "
                         + "VALUES (:username, :password, :showpassword, :registertime)",
                 insertParams,
                 keyHolder, new String[]{"userid"});
@@ -218,13 +218,13 @@ public class AuthService {
         int userid = keyHolder.getKey().intValue();
 
         // 新用户需要同时拥有 4 张“个人数据表”的一行记录，初始值全部是数据库默认值
-        jdbc.update("INSERT INTO cf_depot (userid, username) VALUES (:userid, :username)",
+        jdbc.update("INSERT INTO cf2_depot (userid, username) VALUES (:userid, :username)",
                 map("userid", userid, "username", username));
-        jdbc.update("INSERT INTO cf_zhanbu (userid, username) VALUES (:userid, :username)",
+        jdbc.update("INSERT INTO cf2_zhanbu (userid, username) VALUES (:userid, :username)",
                 map("userid", userid, "username", username));
-        jdbc.update("INSERT INTO cf_guaguale (userid, username) VALUES (:userid, :username)",
+        jdbc.update("INSERT INTO cf2_guaguale (userid, username) VALUES (:userid, :username)",
                 map("userid", userid, "username", username));
-        jdbc.update("INSERT INTO cf_shengcaibaoxiang (userid, username) VALUES (:userid, :username)",
+        jdbc.update("INSERT INTO cf2_shengcaibaoxiang (userid, username) VALUES (:userid, :username)",
                 map("userid", userid, "username", username));
 
         return "注册成功! 请登录......";
@@ -250,7 +250,7 @@ public class AuthService {
             message = "用户名包含非法字符";
         } else {
             Long count = jdbc.queryForObject(
-                    "SELECT COUNT(*) FROM cf_user WHERE username = :username",
+                    "SELECT COUNT(*) FROM cf2_user WHERE username = :username",
                     map("username", name), Long.class);
             if (count != null && count > 0) {
                 message = "用户名已存在";
@@ -298,7 +298,7 @@ public class AuthService {
         LoginUser loginUser = (LoginUser) session.getAttribute(SessionConst.USER);
         // 5. 当前密码是否正确
         List<Map<String, Object>> users = jdbc.queryForList(
-                "SELECT password FROM cf_user WHERE userid = :userid",
+                "SELECT password FROM cf2_user WHERE userid = :userid",
                 map("userid", loginUser.getUserid()));
         if (users.isEmpty()
                 || !Md5Util.encryptUserPassword(password0).equals(users.get(0).get("password"))) {
@@ -314,7 +314,7 @@ public class AuthService {
         }
 
         // 8. 更新 password（密文）和 showpassword（明文，老表有这一列）
-        jdbc.update("UPDATE cf_user SET password = :password, showpassword = :showpassword WHERE userid = :userid",
+        jdbc.update("UPDATE cf2_user SET password = :password, showpassword = :showpassword WHERE userid = :userid",
                 map("password", Md5Util.encryptUserPassword(password1),
                         "showpassword", password2,
                         "userid", loginUser.getUserid()));
@@ -384,7 +384,7 @@ public class AuthService {
 
         // 5. 删除旧头像文件（只删除保存在我们新上传目录里的头像，默认头像和老项目路径不碰）
         List<Map<String, Object>> rows = jdbc.queryForList(
-                "SELECT head FROM cf_user WHERE userid = :userid",
+                "SELECT head FROM cf2_user WHERE userid = :userid",
                 map("userid", loginUser.getUserid()));
         String oldHead = rows.isEmpty() ? null : (String) rows.get(0).get("head");
         String prefix = "/api/files/head/";
@@ -401,7 +401,7 @@ public class AuthService {
 
         // 6. 更新数据库里的头像地址
         String newHead = prefix + filename;
-        jdbc.update("UPDATE cf_user SET head = :head WHERE userid = :userid",
+        jdbc.update("UPDATE cf2_user SET head = :head WHERE userid = :userid",
                 map("head", newHead, "userid", loginUser.getUserid()));
 
         Map<String, Object> result = new LinkedHashMap<String, Object>();
@@ -442,7 +442,7 @@ public class AuthService {
         checkCaptcha(session, yzm, "验证码错误!");
 
         List<Map<String, Object>> rows = jdbc.queryForList(
-                "SELECT * FROM cf_manager WHERE managername = :managername",
+                "SELECT * FROM cf2_manager WHERE managername = :managername",
                 map("managername", managername));
         if (rows.isEmpty()) {
             throw new BizException("管理员账号或密码错误!");
