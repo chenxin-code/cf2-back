@@ -129,7 +129,7 @@ public class AuthService {
     public Map<String, Object> me(HttpSession session) {
         LoginUser loginUser = (LoginUser) session.getAttribute(SessionConst.USER);
         List<Map<String, Object>> rows = jdbc.queryForList(
-                "SELECT userid, username, head, qb, leijihuode_qb, dianzancount, loginroot, dianzanroot, chatroot "
+                "SELECT userid, username, head, qb, cfdian, leijihuode_qb, dianzancount, loginroot, dianzanroot, chatroot "
                         + "FROM cf2_user WHERE userid = :userid",
                 map("userid", loginUser.getUserid()));
         if (rows.isEmpty()) {
