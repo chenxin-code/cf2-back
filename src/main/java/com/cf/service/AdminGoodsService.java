@@ -38,7 +38,7 @@ public class AdminGoodsService {
      * 新增商品。
      *
      * @param body 前端提交的商品表单（goodsname / qb / cfdian / zhekou / desc / logo / number）
-     * @return 成功提示语，例如“新增商品「火麒麟（永久）」成功！”
+     * @return 成功提示语，例如“新增商品「火麒麟」成功！”
      */
     @Transactional
     public String create(Map<String, Object> body) {
@@ -53,7 +53,7 @@ public class AdminGoodsService {
      * 编辑商品（整条商品信息都会被表单里的新值覆盖）。
      *
      * @param body 前端提交的商品表单，比新增多一个 goodsid
-     * @return 成功提示语，例如“修改商品「火麒麟（永久）」成功！”
+     * @return 成功提示语，例如“修改商品「火麒麟」成功！”
      */
     @Transactional
     public String update(Map<String, Object> body) {
@@ -82,7 +82,7 @@ public class AdminGoodsService {
      * 删除商品。
      *
      * @param goodsid 商品 ID
-     * @return 成功提示语，例如“已删除商品「火麒麟（永久）」”
+     * @return 成功提示语，例如“已删除商品「火麒麟」”
      */
     @Transactional
     public String delete(Integer goodsid) {
@@ -141,7 +141,7 @@ public class AdminGoodsService {
      *
      * @param goodsid 商品 ID
      * @param x       进货件数（正整数）
-     * @return 提示语，例如：“火麒麟（永久）×10件进货成功！当前火麒麟（永久）库存量：12件”
+     * @return 提示语，例如：“火麒麟×10件进货成功！当前火麒麟库存量：12件”
      */
     @Transactional
     public String jinHuo(Integer goodsid, Integer x) {

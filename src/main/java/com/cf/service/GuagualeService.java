@@ -28,7 +28,7 @@ import static com.cf.common.ParamUtil.map;
  *   <li>抽三个随机数：s ∈ [111, 2399]、ss ∈ [11, 126]、sss ∈ [1, 4]
  *       （王者之心还多一个 ssss ∈ [1, 4]）</li>
  *   <li>s == 222 → 200 积分；s == 333 或 444 → 100 积分</li>
- *   <li>s 命中该武器的“大奖数字” → 中永久武器，并按 sss 额外送积分
+ *   <li>s 命中该武器的“大奖数字” → 中武器，并按 sss 额外送积分
  *       （1→最高档、2→2分、3→1分、4→0分）</li>
  *   <li>王者之心特殊：命中大奖数字后还要 ssss == 1 才中，否则补偿 10 积分</li>
  *   <li>其它情况按 ss 的小奖表决定得 10 / 5 / 3 / 2 / 1 积分或者“什么也没有”</li>
@@ -206,7 +206,7 @@ public class GuagualeService {
      * 现在一个事务完成：校验并锁定数据 → 扣 1 张刮刮卡、次数 +1 → 服务器随机 → 发奖写记录。</p>
      *
      * @param obj 选择要刮的武器 key：sishen / wuying / tianlong / tulong / xiuluo / wangzhezhixin
-     * @return 刮卡结果（提示语、获得积分、是否中永久武器、最新数据）
+     * @return 刮卡结果（提示语、获得积分、是否中武器、最新数据）
      */
     @Transactional
     public Map<String, Object> guaka(Integer userid, String username, String obj) {
@@ -236,7 +236,7 @@ public class GuagualeService {
 
         // 5. 根据规则表判定本次结果
         int jifen = 0;              // 本次获得的积分
-        boolean weaponWin = false;  // 是否中了永久武器
+        boolean weaponWin = false;  // 是否中了武器
         boolean gonggao = false;    // 是否写入全站公告
         String resultText;          // 给玩家看的结果文字
         String record;              // 写入 cf2_guaguale_guaka.guaka 的文字
@@ -258,10 +258,10 @@ public class GuagualeService {
             if (rule.special && ssss != 1) {
                 // 王者之心：还有 3/4 的概率不中，改为补偿 10 积分
                 jifen = 10;
-                resultText = "很遗憾 你与王者之心(永久)擦肩而过 补偿你10积分";
+                resultText = "很遗憾 你与王者之心擦肩而过 补偿你10积分";
                 record = "补偿10积分（与王者擦肩而过）";
             } else {
-                // 真的中了永久武器：按 sss 决定额外送多少积分
+                // 真的中了武器：按 sss 决定额外送多少积分
                 weaponWin = true;
                 gonggao = true;
                 int extra;
@@ -276,11 +276,11 @@ public class GuagualeService {
                 }
                 jifen = extra;
                 if (extra > 0) {
-                    resultText = "恭喜你获得" + rule.name + "(永久)+" + extra + "积分 其中" + rule.name + "(永久)已发往游戏仓库";
-                    record = rule.name + "（永久）+" + extra + "积分";
+                    resultText = "恭喜你获得" + rule.name + "+" + extra + "积分 其中" + rule.name + "已发往游戏仓库";
+                    record = rule.name + "+" + extra + "积分";
                 } else {
-                    resultText = "恭喜你获得" + rule.name + "(永久) 已发往游戏仓库";
-                    record = rule.name + "（永久）";
+                    resultText = "恭喜你获得" + rule.name + " 已发往游戏仓库";
+                    record = rule.name;
                 }
             }
         } else {
@@ -302,9 +302,9 @@ public class GuagualeService {
                     map("jifen", jifen, "userid", userid));
         }
 
-        // 7. 中了永久武器 → 发到游戏仓库
+        // 7. 中了武器 → 发到游戏仓库
         if (weaponWin) {
-            userService.addDepotItem(userid, rule.name + "（永久）", 1);
+            userService.addDepotItem(userid, rule.name, 1);
         }
 
         // 8. 写刮卡记录（guakaobj 始终记中文名；是否公告见上面的 gonggao 标记）
@@ -352,7 +352,7 @@ public class GuagualeService {
     }
 
     /**
-     * 积分兑换永久武器（死神 98 分 / 无影 98 分 / 天龙 80 分 / 屠龙 60 分 / 修罗 50 分）。
+     * 积分兑换武器（死神 98 分 / 无影 98 分 / 天龙 80 分 / 屠龙 60 分 / 修罗 50 分）。
      * 王者之心不可兑换。
      *
      * @param key 武器 key
@@ -380,16 +380,16 @@ public class GuagualeService {
         jdbc.update("UPDATE cf2_guaguale SET jifen = jifen - :cost WHERE userid = :userid",
                 map("cost", rule.exchangeCost, "userid", userid));
 
-        // 4. 武器入库：仓库里增加一把同名永久武器
-        userService.addDepotItem(userid, rule.name + "（永久）", 1);
+        // 4. 武器入库：仓库里增加一把同名武器
+        userService.addDepotItem(userid, rule.name, 1);
 
-        // 5. 写兑换记录（文字格式与老项目数据库保持一致，后台筛选会用到）
-        String duihuanText = "使用" + rule.exchangeCost + "积分兑换了" + rule.name + "（永久）";
+        // 5. 写兑换记录（后台按兑换文字精确筛选，文字格式要和历史数据一致）
+        String duihuanText = "使用" + rule.exchangeCost + "积分兑换了" + rule.name;
         jdbc.update("INSERT INTO cf2_guaguale_duihuan (userid, username, duihuan, duihuantime) "
                         + "VALUES (:userid, :username, :duihuan, :duihuanTime)",
                 map("userid", userid, "username", username, "duihuan", duihuanText, "duihuanTime", TimeUtil.now()));
 
-        return "兑换成功！" + rule.name + "（永久）已发往游戏仓库";
+        return "兑换成功！" + rule.name + "已发往游戏仓库";
     }
 
     /** 我的充值记录（分页） */

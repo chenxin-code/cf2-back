@@ -125,7 +125,7 @@ public class AdminRecordService {
 
     /**
      * 3. 占卜翻牌记录（cf2_zhanbu_fanpai）
-     * 筛选：id、username、userid、fanpai(精确：7个永久名或100~700CF点)、fanpaitime1/2、
+     * 筛选：id、username、userid、fanpai(精确：7个武器名或100~700CF点)、fanpaitime1/2、
      *      fanpaiobj(卡牌1/2/3)、fanpaimubiao(7个目标武器名)、is_gonggao(全部|公告|不公告)
      */
     public Map<String, Object> zhanbuFanpai(Map<String, String> params) {

@@ -78,7 +78,7 @@ public class ShopService {
      * @param username 购买人用户名
      * @param goodsid  商品 ID
      * @param payType  支付方式："qb" 用 QB 支付，"cfdian" 用 CF点支付
-     * @return 成功提示语（例如“购买成功！火麒麟（永久）已发往游戏仓库”）
+     * @return 成功提示语（例如“购买成功！火麒麟已发往游戏仓库”）
      */
     @Transactional
     public String buy(Integer userid, String username, Integer goodsid, String payType) {

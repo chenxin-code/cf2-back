@@ -25,7 +25,7 @@ import static com.cf.common.ParamUtil.map;
  * <ul>
  *   <li>翻牌消耗 1 个占卜球，从 3 张卡牌里选 1 张翻开</li>
  *   <li>抽一次随机数 s ∈ [10, 150]，只有 s == 66 才中奖（概率 1/141）</li>
- *   <li>中奖：选中的卡牌就是目标武器（永久），另外两张是 100~700 CF点（装饰用，不发放）</li>
+ *   <li>中奖：选中的卡牌就是目标武器，另外两张是 100~700 CF点（装饰用，不发放）</li>
  *   <li>没中奖：目标武器随机藏在另外两张牌之一，选中的卡牌是 100~700 CF点（真实发放）</li>
  * </ul>
  */
@@ -42,7 +42,7 @@ public class ZhanbuService {
     private UserService userService;
 
     /**
-     * 占卜奖池里的 7 把永久武器。
+     * 占卜奖池里的 7 把武器。
      * key 是老项目图片的文件名（也是前端选择目标武器时传的参数），value 是中文名。
      * 使用 LinkedHashMap 保持插入顺序，前端按这个顺序展示 7 个武器选项。
      */
@@ -152,7 +152,7 @@ public class ZhanbuService {
      *   <li>校验并锁定占卜数据，占卜球不足直接报错</li>
      *   <li>扣 1 个占卜球、翻牌次数 +1</li>
      *   <li>服务器随机决定中奖与否、每张牌展示的内容、发放的 CF点奖励</li>
-     *   <li>中奖发武器（仓库增加一把同名永久武器、中奖次数 +1、写中奖公告）</li>
+     *   <li>中奖发武器（仓库增加一把同名武器、中奖次数 +1、写中奖公告）</li>
      *   <li>没中奖发 CF点（账户 CF点增加、写普通翻牌记录）</li>
      *   <li>把更新后的数据一并返回，前端直接刷新界面</li>
      * </ol>
@@ -212,19 +212,19 @@ public class ZhanbuService {
                     cards.add(cfdianCard(randomCfdian(rnd), false));
                 }
             }
-            resultText = "恭喜中奖 " + weaponName + "(永久)在卡牌" + card;
-            tishi = "获得" + weaponName + "(永久)   已发往游戏仓库";
+            resultText = "恭喜中奖 " + weaponName + "在卡牌" + card;
+            tishi = "获得" + weaponName + "   已发往游戏仓库";
 
             // 中奖次数 +1
             jdbc.update("UPDATE cf2_zhanbu SET zhongjiang_count = zhongjiang_count + 1 WHERE userid = :userid",
                     map("userid", userid));
-            // 武器入库：仓库里增加一把同名永久武器（如“火麒麟（永久）”）
-            userService.addDepotItem(userid, weaponName + "（永久）", 1);
+            // 武器入库：仓库里增加一把同名武器（如“火麒麟”）
+            userService.addDepotItem(userid, weaponName, 1);
             // 写翻牌记录，中奖记录会展示在“中奖公告”里
             jdbc.update("INSERT INTO cf2_zhanbu_fanpai "
                             + "(userid, username, fanpai, fanpaitime, fanpaiobj, fanpaimubiao, is_gonggao) "
                             + "VALUES (:userid, :username, :fanpai, :fanpaiTime, :fanpaiobj, :fanpaimubiao, 1)",
-                    map("userid", userid, "username", username, "fanpai", weaponName + "（永久）",
+                    map("userid", userid, "username", username, "fanpai", weaponName,
                             "fanpaiTime", now, "fanpaiobj", "卡牌" + card, "fanpaimubiao", weaponName));
         } else {
             // ---------- 没中奖：武器藏在另外两张牌之一，选中的牌是真实发放的 CF点 ----------
@@ -252,7 +252,7 @@ public class ZhanbuService {
                     cards.add(cfdianCard(decoration, false));
                 }
             }
-            resultText = "很遗憾 " + weaponName + "(永久)在卡牌" + weaponCard;
+            resultText = "很遗憾 " + weaponName + "在卡牌" + weaponCard;
             tishi = "获得" + reward + "CF点 请查收";
 
             // CF点入账

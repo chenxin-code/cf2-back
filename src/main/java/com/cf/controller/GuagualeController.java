@@ -53,7 +53,7 @@ public class GuagualeController {
         return Result.ok(data);
     }
 
-    /** 积分兑换永久武器：POST /api/guaguale/exchange  { key: "sishen" | ... } */
+    /** 积分兑换武器：POST /api/guaguale/exchange  { key: "sishen" | ... } */
     @PostMapping("/exchange")
     public Result<Object> exchange(@RequestBody Map<String, Object> body, HttpSession session) {
         String message = guagualeService.exchange(

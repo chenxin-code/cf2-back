@@ -60,7 +60,7 @@ public class UserService {
      * </ul>
      *
      * @return { cfdian: 当前CF点, kinds: 道具种类数, total: 道具总件数,
-     *           items: [{ item: '火麒麟（永久）', count: 2 }, ...] }
+     *           items: [{ item: '火麒麟', count: 2 }, ...] }
      */
     public Map<String, Object> getDepot(Integer userid) {
         List<Map<String, Object>> users = jdbc.queryForList(
@@ -93,7 +93,7 @@ public class UserService {
      * 借助 (userid, item) 唯一索引 + ON DUPLICATE KEY UPDATE，一条 SQL 完成“有则加、无则插”。
      *
      * @param userid   用户 ID
-     * @param item     道具名称（商城购买时就是商品名称，活动奖品如“火麒麟（永久）”）
+     * @param item     道具名称（商城购买时就是商品名称，活动奖品如“火麒麟”）
      * @param quantity 增加的数量
      */
     public void addDepotItem(Integer userid, String item, int quantity) {
