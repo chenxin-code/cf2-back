@@ -11,7 +11,7 @@ import org.springframework.web.bind.annotation.RestController;
 import java.util.Map;
 
 /**
- * 后台管理：9 类流水记录的分页查询接口。
+ * 后台管理：11 类流水记录的分页查询接口。
  *
  * <p>所有接口都是 GET，筛选条件放在 URL 查询参数里，例如：
  * GET /api/admin/records/goodsBuy?username=张&amp;zhekou=9折&amp;buytime1=2026-01-01&amp;page=1</p>
@@ -77,5 +77,17 @@ public class AdminRecordController {
     @GetMapping("/dianzan")
     public Result<Map<String, Object>> dianzan(@RequestParam Map<String, String> params) {
         return Result.ok(adminRecordService.dianzan(params));
+    }
+
+    /** 10. CDKEY生成记录：GET /api/admin/records/cdkeyGenerate */
+    @GetMapping("/cdkeyGenerate")
+    public Result<Map<String, Object>> cdkeyGenerate(@RequestParam Map<String, String> params) {
+        return Result.ok(adminRecordService.cdkeyGenerate(params));
+    }
+
+    /** 11. CDKEY兑换记录：GET /api/admin/records/cdkeyRedeem */
+    @GetMapping("/cdkeyRedeem")
+    public Result<Map<String, Object>> cdkeyRedeem(@RequestParam Map<String, String> params) {
+        return Result.ok(adminRecordService.cdkeyRedeem(params));
     }
 }

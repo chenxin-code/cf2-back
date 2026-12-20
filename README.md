@@ -4,7 +4,7 @@
 只负责提供 JSON 接口，不再输出 HTML 页面；页面全部由前端工程 `D:/web/cf2-front` 负责。
 
 - 技术栈：**Spring Boot 2.7.10 + Java 8 + Spring JDBC（NamedParameterJdbcTemplate）**
-- 数据库：**本机 MySQL 80 的 `cf2` 库（由老库 `cf` 复制而来，表名统一为 `cf2_` 前缀，表结构不变）**
+- 数据库：**本机 MySQL 80 的 `cf2` 库（由老库 `cf` 复制而来，18 张老表结构不变、统一 `cf2_` 前缀；另新增 1 张 `cf2_cdkey` 表存 CDKEY 生成与兑换记录）**
 - 端口：**8081**（老 PHP 项目用的是 8080，两个可以同时开，互不影响）
 - 代码里写了大量中文注释，适合 Java 萌新边看边学
 
@@ -47,11 +47,13 @@ cf2-back/
    │   ├─ ZhanbuController.java    占卜翻牌
    │   ├─ GuagualeController.java  刮刮乐
    │   ├─ BaoxiangController.java  生财宝箱
+   │   ├─ CdkeyController.java     前台 CDKEY 兑换 QB
    │   ├─ AdminAuthController.java     后台登录 / 注销 / 当前管理员
    │   ├─ AdminDashboardController.java 后台首页统计
    │   ├─ AdminUserController.java     后台：用户、仓库、三个活动的用户数据
    │   ├─ AdminGoodsController.java    后台：商品折扣、进货
-   │   ├─ AdminRecordController.java   后台：9 种记录查询
+   │   ├─ AdminCdkeyController.java    后台：生成 CDKEY
+   │   ├─ AdminRecordController.java   后台：11 种记录查询
    │   ├─ AdminChatController.java     后台：聊天室管理
    │   └─ AdminNoticeController.java   后台：公告管理
    └─ service/                     ★ 业务层：所有业务规则、数据库读写在里面
@@ -63,9 +65,10 @@ cf2-back/
        ├─ ZhanbuService.java       占卜：买球、翻牌（中奖发仓库/CF点）
        ├─ GuagualeService.java     刮刮乐：充值、刮卡、积分兑换
        ├─ BaoxiangService.java     生财宝箱：买钥匙、开箱
+       ├─ CdkeyService.java        CDKEY：后台生成（并发站长聊天室）、前台凭码兑换 QB
        ├─ AdminUserService.java    后台用户/仓库/活动数据查询、权限开关
        ├─ AdminGoodsService.java   后台商品折扣、进货
-       ├─ AdminRecordService.java  后台 9 种记录的分页筛选查询
+       ├─ AdminRecordService.java  后台 11 种记录的分页筛选查询
        ├─ AdminNoticeService.java  后台公告修改
        └─ AdminDashboardService.java 后台首页统计
 ```
@@ -76,7 +79,7 @@ cf2-back/
 
 1. **本机 MySQL 80 已启动**（Windows 服务名 `MySQL80`），账号 `root`、空密码，库名 `cf2`（由老库 `cf` 复制并改为 `cf2_` 表名前缀）。
    - 数据库连接配置在 `src/main/resources/application.yml` 的 `spring.datasource` 下面，账号密码不一样就改那里。
-   - 还没有 `cf2` 库（比如换了一台电脑）时，导入根目录的 `cf2.sql` 即可一键建库：18 张表 + 商品 / 公告 / 管理员种子数据，不含普通测试账号数据。
+   - 还没有 `cf2` 库（比如换了一台电脑）时，导入根目录的 `cf2.sql` 即可一键建库：19 张表（18 张老表 + 新表 `cf2_cdkey`）+ 商品 / 公告 / 管理员种子数据，不含普通测试账号数据。
      ```bash
      cd D:/web/cf2-back
      "C:/Program Files/MySQL/MySQL Server 8.0/bin/mysql.exe" -u root --default-character-set=utf8mb3 < cf2.sql
@@ -231,7 +234,13 @@ Session 里：
 | GET | `/api/baoxiang/records/kaixiang?page=` | 开箱记录 |
 | GET | `/api/baoxiang/gonggao` | 中奖公告 |
 
-### 7. 后台管理（需要管理员登录，路径都在 `/api/admin/**` 下）
+### 7. CDKEY 兑换 `/api/cdkey`（需要登录）
+
+| 方法 | 路径 | 说明 |
+|---|---|---|
+| POST | `/api/cdkey/redeem` | 凭 CDKEY 兑换 QB，body `{cdkey, yzm}`。需要图形验证码；CDKEY 大小写 / 横线 / 空格不敏感；一枚只能兑换一次，先到先得（会被抢时提示“手慢了！这枚CDKEY已经被兑换过了!”）。成功后返回 `{cdkey, qb, myQb, leijiQb, redeemtime}`，QB 立即到账，并自动以站长身份在聊天室通知结果 |
+
+### 8. 后台管理（需要管理员登录，路径都在 `/api/admin/**` 下）
 
 | 方法 | 路径 | 说明 |
 |---|---|---|
@@ -259,6 +268,9 @@ Session 里：
 | GET | `/api/admin/records/baoxiangGoumai` | 买钥匙记录（goumai、goumaitime1/2、id、username、userid、page） |
 | GET | `/api/admin/records/baoxiangKaixiang` | 开箱记录（kaixiang、kaixiangtime1/2、is_gonggao、id、username、userid、page） |
 | GET | `/api/admin/records/dianzan` | 点赞记录（dianzan、dianzantime1/2、id、username、userid、page） |
+| POST | `/api/admin/cdkey/generate` | 生成 CDKEY，body `{qb}`（100~1000，100 的整数倍）。生成后自动以站长身份发到聊天室；返回 `{id, cdkey, qb, generatetime}` |
+| GET | `/api/admin/records/cdkeyGenerate` | CDKEY 生成记录（cdkey、qb、status=未兑换/已兑换、username、userid、generatetime1/2、id、page） |
+| GET | `/api/admin/records/cdkeyRedeem` | CDKEY 兑换记录（只看已兑换的：cdkey、qb、username、userid、redeemtime1/2、id、page） |
 | GET | `/api/admin/chat/messages?maxId=0` | 后台拉聊天消息 |
 | POST | `/api/admin/chat/send` | 站长发言（不经过敏感词过滤），body `{msg}` |
 | GET | `/api/admin/notices` | 公告列表 |

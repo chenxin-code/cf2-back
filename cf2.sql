@@ -1,8 +1,10 @@
 -- ============================================================
 -- cf2.sql — cf2 数据库结构与初始数据
 --
--- 表结构与老项目的 cf 库完全一致（18 张表），表名前缀统一为 cf2_。
--- 包含：18 张表的建表语句 + 种子数据（商品 21 条、公告 7 条、管理员 cx / 123456）
+-- 共 19 张表，表名前缀统一为 cf2_：
+--   - 18 张来自老项目的 cf 库，表结构与老库完全一致
+--   - 1 张新增表 cf2_cdkey（CDKEY 生成与兑换记录，新项目新功能，老库没有）
+-- 包含：19 张表的建表语句 + 种子数据（商品 21 条、公告 7 条、管理员 cx / 123456）
 -- 不包含：本机测试账号「南部老6」及其仓库、点赞、占卜 / 刮刮乐 / 生财宝箱等测试数据，
 --         导入后普通用户请到前端注册页自行注册。
 --
@@ -34,6 +36,27 @@
 CREATE DATABASE /*!32312 IF NOT EXISTS*/ `cf2` /*!40100 DEFAULT CHARACTER SET utf8mb3 */ /*!80016 DEFAULT ENCRYPTION='N' */;
 
 USE `cf2`;
+
+--
+-- Table structure for table `cf2_cdkey`
+--
+
+DROP TABLE IF EXISTS `cf2_cdkey`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `cf2_cdkey` (
+  `id` int unsigned NOT NULL AUTO_INCREMENT,
+  `cdkey` varchar(19) NOT NULL COMMENT 'CDKEY字符串（XXXX-XXXX-XXXX-XXXX）',
+  `qb` smallint NOT NULL COMMENT '面额（QB，100~1000的整百数）',
+  `generatetime` int unsigned NOT NULL COMMENT '生成时间戳',
+  `userid` smallint DEFAULT NULL COMMENT '兑换用户ID（NULL表示还未被兑换）',
+  `username` varchar(50) DEFAULT NULL COMMENT '兑换用户名',
+  `redeemtime` int unsigned DEFAULT NULL COMMENT '兑换时间戳（NULL表示还未被兑换）',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_cdkey` (`cdkey`),
+  KEY `idx_redeemtime` (`redeemtime`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3 COMMENT='CDKEY生成与兑换记录表';
+/*!40101 SET character_set_client = @saved_cs_client */;
 
 --
 -- Table structure for table `cf2_chat`

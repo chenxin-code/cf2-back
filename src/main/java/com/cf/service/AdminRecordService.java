@@ -14,13 +14,14 @@ import java.util.Map;
 import static com.cf.common.ParamUtil.map;
 
 /**
- * 后台管理：9 类流水记录的分页查询（全部支持多条件筛选）。
+ * 后台管理：11 类流水记录的分页查询（全部支持多条件筛选）。
  *
- * <p>这 9 个列表的筛选逻辑几乎一样，所以抽出几个小助手方法：</p>
+ * <p>这些列表的筛选逻辑几乎一样，所以抽出几个小助手方法：</p>
  * <ul>
  *   <li>{@link #base} 统一处理“记录ID / 用户名模糊 / 用户ID”三个公共条件</li>
  *   <li>{@link #exact} 处理下拉框的“精确匹配”条件（值为空或“全部”时忽略）</li>
  *   <li>{@link #gonggao} 处理“是否公告”下拉框</li>
+ *   <li>{@link #cdkeyQb} 处理 CDKEY 的“面额”下拉框（选项形如 "100QB"）</li>
  *   <li>{@link #page} 统一执行分页查询，并附带“占总记录数百分比”统计</li>
  * </ul>
  */
@@ -54,6 +55,15 @@ public class AdminRecordService {
         } else if ("不公告".equals(value)) {
             where.eq("is_gonggao", 0);
         }
+    }
+
+    /** CDKEY 面额下拉框：选项是 "100QB" ~ "1000QB"，去掉 QB 后缀转成数字精确匹配 */
+    private void cdkeyQb(SqlWhere where, String value) {
+        if (value == null || value.isEmpty() || "全部".equals(value)) {
+            return;
+        }
+        String num = value.endsWith("QB") ? value.substring(0, value.length() - 2) : value;
+        where.eq("qb", ParamUtil.toInt(num));
     }
 
     /**
@@ -198,5 +208,36 @@ public class AdminRecordService {
                 .dayRange("dianzantime", ParamUtil.q(params, "dianzantime1"), ParamUtil.q(params, "dianzantime2"));
         exact(where, "dianzan", ParamUtil.q(params, "dianzan"));
         return page("cf2_dianzan", where, " ORDER BY dianzantime DESC, userid ASC, id DESC", params);
+    }
+
+    /**
+     * 10. CDKEY生成记录（cf2_cdkey 整张表：生成时插入一行，兑换后填上兑换人和兑换时间）
+     * 筛选：id、cdkey(模糊)、qb(面额)、status(全部|未兑换|已兑换)、username/userid(兑换人)、generatetime1/2
+     */
+    public Map<String, Object> cdkeyGenerate(Map<String, String> params) {
+        SqlWhere where = base(new SqlWhere(), params)
+                .like("cdkey", ParamUtil.q(params, "cdkey"))
+                .dayRange("generatetime", ParamUtil.q(params, "generatetime1"), ParamUtil.q(params, "generatetime2"));
+        cdkeyQb(where, ParamUtil.q(params, "qb"));
+        String status = ParamUtil.q(params, "status");
+        if ("未兑换".equals(status)) {
+            where.raw("userid IS NULL", null);
+        } else if ("已兑换".equals(status)) {
+            where.raw("userid IS NOT NULL", null);
+        }
+        return page("cf2_cdkey", where, " ORDER BY generatetime DESC, id DESC", params);
+    }
+
+    /**
+     * 11. CDKEY兑换记录（cf2_cdkey 中已被兑换的那些行）
+     * 筛选：id、cdkey(模糊)、qb(面额)、username、userid、redeemtime1/2
+     */
+    public Map<String, Object> cdkeyRedeem(Map<String, String> params) {
+        SqlWhere where = base(new SqlWhere(), params)
+                .like("cdkey", ParamUtil.q(params, "cdkey"))
+                .dayRange("redeemtime", ParamUtil.q(params, "redeemtime1"), ParamUtil.q(params, "redeemtime2"));
+        where.raw("userid IS NOT NULL", null);
+        cdkeyQb(where, ParamUtil.q(params, "qb"));
+        return page("cf2_cdkey", where, " ORDER BY redeemtime DESC, id DESC", params);
     }
 }
