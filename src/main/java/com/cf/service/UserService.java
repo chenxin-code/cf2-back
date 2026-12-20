@@ -151,7 +151,7 @@ public class UserService {
 
     /**
      * 首页需要的全部数据：
-     * 用户信息(含QB)、仓库(含CF点与数量统计)、全站点赞总数、首页公告、站长公告。
+     * 用户信息(含QB)、仓库(含CF点与数量统计)、全站点赞总数、首页公告、站长公告、服务器当前时间。
      */
     public Map<String, Object> homeIndex(Integer userid) {
         Map<String, Object> user = getUser(userid);
@@ -165,6 +165,8 @@ public class UserService {
         result.put("totalDianzanCount", totalDianzan == null ? 0L : totalDianzan);
         result.put("notice", getNoticeContent(1));          // 首页公告
         result.put("zhanzhangNotice", getNoticeContent(6)); // 站长公告
+        // 服务器当前时间（秒）：前端配合 user.lastdianzantime 算点赞冷却倒计时，避免受本机时钟影响
+        result.put("serverTime", TimeUtil.now());
         return result;
     }
 

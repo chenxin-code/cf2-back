@@ -180,7 +180,7 @@ Session 里：
 
 | 方法 | 路径 | 说明 |
 |---|---|---|
-| GET | `/api/home/index` | 首页数据：用户信息、仓库、公告、点赞状态等 |
+| GET | `/api/home/index` | 首页数据：用户信息（含 `lastdianzantime` 上次点赞时间）、仓库、公告、`serverTime` 服务器时间等 |
 | POST | `/api/home/dianzan` | 点赞（每分钟 1 次，随机 10~100 QB，首赞 100QB） |
 | GET | `/api/home/dianzan/records?page=` | 我的点赞记录 |
 | GET | `/api/user/stats` | 个人统计（QB、CF点、累计获得、点赞数等） |
