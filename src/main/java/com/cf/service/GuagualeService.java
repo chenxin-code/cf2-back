@@ -85,6 +85,16 @@ public class GuagualeService {
         RULES.put("wangzhezhixin", new Rule("王者之心", new Integer[]{555, 666}, 10, 0, true, "https://mcdn.gtimg.com/bbcdn/cf/serial/C0748.png"));
     }
 
+    /** 按武器全名查图片外链，找不到返回 null（游戏仓库展示用） */
+    public static String imageOf(String name) {
+        for (Rule rule : RULES.values()) {
+            if (rule.name.equals(name)) {
+                return rule.image;
+            }
+        }
+        return null;
+    }
+
     /** s 命中的大额积分：222 → 200 分 */
     private static final Set<Integer> S_200 = new HashSet<Integer>(Arrays.asList(222));
     /** s 命中的中额积分：333、444 → 100 分 */

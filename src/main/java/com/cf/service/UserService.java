@@ -10,7 +10,9 @@ import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -59,8 +61,11 @@ public class UserService {
      *   <li>道具：存在 cf2_depot 表里，一个用户的一种道具占一行（item 道具名称、count 数量）</li>
      * </ul>
      *
+     * <p>每件道具顺带查出展示图片 image：商城商品用 cf2_goods.logo，
+     * 占卜 / 刮刮乐武器用各自固定的外链图片，都对不上时为空字符串（前端用文字兜底）。</p>
+     *
      * @return { cfdian: 当前CF点, kinds: 道具种类数, total: 道具总件数,
-     *           items: [{ item: '火麒麟', count: 2 }, ...] }
+     *           items: [{ item: 'AK47-火麒麟', count: 2, image: 'https://...' }, ...] }
      */
     public Map<String, Object> getDepot(Integer userid) {
         List<Map<String, Object>> users = jdbc.queryForList(
@@ -70,14 +75,40 @@ public class UserService {
         }
         Integer cfdian = ParamUtil.toInt(users.get(0).get("cfdian"));
 
+        // 商城商品名 → 商品图片链接（没填链接的商品不放进来）
+        Map<String, String> goodsLogos = new HashMap<String, String>();
+        for (Map<String, Object> goods : jdbc.queryForList("SELECT goodsname, logo FROM cf2_goods", map())) {
+            Object logo = goods.get("logo");
+            if (logo != null && !String.valueOf(logo).trim().isEmpty()) {
+                goodsLogos.put(String.valueOf(goods.get("goodsname")), String.valueOf(logo).trim());
+            }
+        }
+
         // 只取数量大于 0 的道具，按入库顺序（id 升序）展示
-        List<Map<String, Object>> items = jdbc.queryForList(
+        List<Map<String, Object>> rows = jdbc.queryForList(
                 "SELECT item, count FROM cf2_depot WHERE userid = :userid AND count > 0 ORDER BY id ASC",
                 map("userid", userid));
+        List<Map<String, Object>> items = new ArrayList<Map<String, Object>>();
         long total = 0;
-        for (Map<String, Object> row : items) {
+        for (Map<String, Object> row : rows) {
+            String item = String.valueOf(row.get("item"));
             Integer count = ParamUtil.toInt(row.get("count"));
             total += count == null ? 0 : count;
+
+            // 依次找图片：商城商品 → 占卜武器 → 刮刮乐武器
+            String image = goodsLogos.get(item);
+            if (image == null) {
+                image = ZhanbuService.imageOf(item);
+            }
+            if (image == null) {
+                image = GuagualeService.imageOf(item);
+            }
+
+            Map<String, Object> vo = new LinkedHashMap<String, Object>();
+            vo.put("item", item);
+            vo.put("count", count == null ? 0 : count);
+            vo.put("image", image == null ? "" : image);
+            items.add(vo);
         }
 
         Map<String, Object> result = new LinkedHashMap<String, Object>();

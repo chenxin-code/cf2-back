@@ -184,7 +184,7 @@ Session 里：
 | POST | `/api/home/dianzan` | 点赞（每分钟 1 次，随机 10~100 QB，首赞 100QB） |
 | GET | `/api/home/dianzan/records?page=` | 我的点赞记录 |
 | GET | `/api/user/stats` | 个人统计（QB、CF点、累计获得、点赞数等） |
-| GET | `/api/depot/me` | 我的游戏仓库：`{ cfdian, kinds, total, items: [{ item, count }] }`（CF点、道具种类数、道具总件数、道具明细） |
+| GET | `/api/depot/me` | 我的游戏仓库：`{ cfdian, kinds, total, items: [{ item, count, image }] }`（CF点、道具种类数、道具总件数、道具明细；`image` 是道具展示图：商城商品取商品图片，占卜/刮刮乐武器取固定外链图，都没有时为空字符串） |
 | GET | `/api/depot/user/{userid}` | 查看某人的仓库（格式同 `/api/depot/me`） |
 | GET | `/api/chat/info` | 聊天室说明（noticeid=7） |
 | GET | `/api/chat/messages?maxId=0` | 拉取 id > maxId 的聊天消息 |

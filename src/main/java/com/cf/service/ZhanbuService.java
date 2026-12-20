@@ -70,6 +70,16 @@ public class ZhanbuService {
         WEAPONS.put("jiguang", new Weapon("Barrett-极光", "https://mcdn.gtimg.com/bbcdn/cf/serial/C0775.png"));
     }
 
+    /** 按武器全名查图片外链，找不到返回 null（游戏仓库展示用） */
+    public static String imageOf(String name) {
+        for (Weapon weapon : WEAPONS.values()) {
+            if (weapon.name.equals(name)) {
+                return weapon.image;
+            }
+        }
+        return null;
+    }
+
     /** 查询某个用户的占卜数据（cf2_zhanbu 表：zhanbuqiu 占卜球 / zhongjiang_count 中奖次数 / fanpai_count 翻牌次数 / cost 消费QB） */
     private Map<String, Object> getZhanbu(Integer userid, boolean forUpdate) {
         String sql = "SELECT * FROM cf2_zhanbu WHERE userid = :userid" + (forUpdate ? " FOR UPDATE" : "");
