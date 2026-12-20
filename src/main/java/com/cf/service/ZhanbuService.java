@@ -41,21 +41,33 @@ public class ZhanbuService {
     @Autowired
     private UserService userService;
 
+    /** 占卜武器：全名 + 图片外链地址 */
+    private static class Weapon {
+        final String name;
+        final String image;
+
+        Weapon(String name, String image) {
+            this.name = name;
+            this.image = image;
+        }
+    }
+
     /**
      * 占卜奖池里的 7 把武器。
-     * key 是老项目图片的文件名（也是前端选择目标武器时传的参数），value 是中文名。
+     * key 是老项目图片的文件名（也是前端选择目标武器时传的参数），
+     * value 里存武器全名（会写进仓库、翻牌记录、中奖公告）和武器图片的外链地址（腾讯 CDN）。
      * 使用 LinkedHashMap 保持插入顺序，前端按这个顺序展示 7 个武器选项。
      */
-    private static final Map<String, String> WEAPONS = new LinkedHashMap<String, String>();
+    private static final Map<String, Weapon> WEAPONS = new LinkedHashMap<String, Weapon>();
 
     static {
-        WEAPONS.put("huoqilin", "火麒麟");
-        WEAPONS.put("heiwushi", "黑武士");
-        WEAPONS.put("leishen", "雷神");
-        WEAPONS.put("heilong", "黑龙");
-        WEAPONS.put("heiqishi", "黑骑士");
-        WEAPONS.put("huimie", "毁灭");
-        WEAPONS.put("jiguang", "极光");
+        WEAPONS.put("huoqilin", new Weapon("AK47-火麒麟", "https://mcdn.gtimg.com/bbcdn/cf/serial/C0390.png"));
+        WEAPONS.put("heiwushi", new Weapon("AK47-黑武士", "https://mcdn.gtimg.com/bbcdn/cf/serial/C1019.png"));
+        WEAPONS.put("leishen", new Weapon("M4A1-雷神", "https://mcdn.gtimg.com/bbcdn/cf/serial/C0457.png"));
+        WEAPONS.put("heilong", new Weapon("M4A1-黑龙", "https://mcdn.gtimg.com/bbcdn/cf/serial/C0456.png"));
+        WEAPONS.put("heiqishi", new Weapon("M4A1-黑骑士", "https://mcdn.gtimg.com/bbcdn/cf/serial/C0547.png"));
+        WEAPONS.put("huimie", new Weapon("Barrett-毁灭", "https://mcdn.gtimg.com/bbcdn/cf/serial/C0599.png"));
+        WEAPONS.put("jiguang", new Weapon("Barrett-极光", "https://mcdn.gtimg.com/bbcdn/cf/serial/C0775.png"));
     }
 
     /** 查询某个用户的占卜数据（cf2_zhanbu 表：zhanbuqiu 占卜球 / zhongjiang_count 中奖次数 / fanpai_count 翻牌次数 / cost 消费QB） */
@@ -68,15 +80,14 @@ public class ZhanbuService {
         return rows.get(0);
     }
 
-    /** 把 7 把武器整理成前端好用的列表（key、中文名、图片地址） */
+    /** 把 7 把武器整理成前端好用的列表（key、武器全名、图片外链地址） */
     private List<Map<String, Object>> weaponList() {
         List<Map<String, Object>> list = new ArrayList<Map<String, Object>>();
-        for (Map.Entry<String, String> e : WEAPONS.entrySet()) {
+        for (Map.Entry<String, Weapon> e : WEAPONS.entrySet()) {
             Map<String, Object> item = new LinkedHashMap<String, Object>();
             item.put("key", e.getKey());
-            item.put("name", e.getValue());
-            // 图片文件放在前端的 public/images/zhanbu/ 目录下，文件名就是 key + .jpg
-            item.put("image", "/images/zhanbu/" + e.getKey() + ".jpg");
+            item.put("name", e.getValue().name);
+            item.put("image", e.getValue().image);
             list.add(item);
         }
         return list;
@@ -172,7 +183,7 @@ public class ZhanbuService {
         if (card == null || card < 1 || card > 3) {
             throw new BizException("非法操作");
         }
-        String weaponName = WEAPONS.get(weaponKey);
+        String weaponName = WEAPONS.get(weaponKey).name;
 
         // 2. 锁定并检查占卜球
         Map<String, Object> zhanbu = getZhanbu(userid, true);
@@ -207,7 +218,7 @@ public class ZhanbuService {
             weaponCard = card;
             for (int i = 1; i <= 3; i++) {
                 if (i == card) {
-                    cards.add(weaponCard(weaponKey, weaponName));
+                    cards.add(weaponCard(weaponKey));
                 } else {
                     cards.add(cfdianCard(randomCfdian(rnd), false));
                 }
@@ -218,7 +229,7 @@ public class ZhanbuService {
             // 中奖次数 +1
             jdbc.update("UPDATE cf2_zhanbu SET zhongjiang_count = zhongjiang_count + 1 WHERE userid = :userid",
                     map("userid", userid));
-            // 武器入库：仓库里增加一把同名武器（如“火麒麟”）
+            // 武器入库：仓库里增加一把同名武器（如“AK47-火麒麟”）
             userService.addDepotItem(userid, weaponName, 1);
             // 写翻牌记录，中奖记录会展示在“中奖公告”里
             jdbc.update("INSERT INTO cf2_zhanbu_fanpai "
@@ -245,7 +256,7 @@ public class ZhanbuService {
 
             for (int i = 1; i <= 3; i++) {
                 if (i == weaponCard) {
-                    cards.add(weaponCard(weaponKey, weaponName));
+                    cards.add(weaponCard(weaponKey));
                 } else if (i == card) {
                     cards.add(cfdianCard(reward, true));
                 } else {
@@ -287,12 +298,13 @@ public class ZhanbuService {
     }
 
     /** 生成一张“武器牌”的数据 */
-    private Map<String, Object> weaponCard(String key, String name) {
+    private Map<String, Object> weaponCard(String key) {
+        Weapon weapon = WEAPONS.get(key);
         Map<String, Object> card = new LinkedHashMap<String, Object>();
         card.put("type", "weapon");
         card.put("key", key);
-        card.put("name", name);
-        card.put("image", "/images/zhanbu/" + key + ".jpg");
+        card.put("name", weapon.name);
+        card.put("image", weapon.image);
         return card;
     }
 
