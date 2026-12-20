@@ -15,7 +15,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * 后台管理：商品列表、修改折扣、进货。
+ * 后台管理：商品增删改查（列表 / 新增 / 编辑 / 删除）、修改折扣、进货。
  */
 @RestController
 @RequestMapping("/api/admin/goods")
@@ -24,10 +24,31 @@ public class AdminGoodsController {
     @Autowired
     private AdminGoodsService adminGoodsService;
 
-    /** 全部商品：GET /api/admin/goods */
+    /** 商品列表（可按名称模糊搜索）：GET /api/admin/goods?keyword=火 */
     @GetMapping("")
-    public Result<List<Map<String, Object>>> goods() {
-        return Result.ok(adminGoodsService.goods());
+    public Result<List<Map<String, Object>>> goods(@RequestParam(value = "keyword", required = false) String keyword) {
+        return Result.ok(adminGoodsService.goods(keyword));
+    }
+
+    /** 新增商品：POST /api/admin/goods/create */
+    @PostMapping("/create")
+    public Result<Object> create(@RequestBody Map<String, Object> body) {
+        String message = adminGoodsService.create(body);
+        return Result.msg(message);
+    }
+
+    /** 编辑商品：POST /api/admin/goods/update */
+    @PostMapping("/update")
+    public Result<Object> update(@RequestBody Map<String, Object> body) {
+        String message = adminGoodsService.update(body);
+        return Result.msg(message);
+    }
+
+    /** 删除商品：POST /api/admin/goods/delete  { goodsid } */
+    @PostMapping("/delete")
+    public Result<Object> delete(@RequestBody Map<String, Object> body) {
+        String message = adminGoodsService.delete(ParamUtil.intVal(body, "goodsid"));
+        return Result.msg(message);
     }
 
     /** 修改商品折扣：POST /api/admin/goods/zhekou  { goodsid, zhekou: 8 | 9 | 10 } */

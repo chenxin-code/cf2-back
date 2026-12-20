@@ -180,10 +180,10 @@ public class BaoxiangService {
                     + "WHERE userid = :userid", map("userid", userid));
         }
 
-        // 6. 累计获得 CF点 + CF点进仓库
+        // 6. 累计获得 CF点 + CF点进账户
         jdbc.update("UPDATE cf2_shengcaibaoxiang SET leijihuode_cfdian = leijihuode_cfdian + :cfdian "
                 + "WHERE userid = :userid", map("cfdian", cfdian, "userid", userid));
-        jdbc.update("UPDATE cf2_depot SET cfdian = cfdian + :cfdian WHERE userid = :userid",
+        jdbc.update("UPDATE cf2_user SET cfdian = cfdian + :cfdian WHERE userid = :userid",
                 map("cfdian", cfdian, "userid", userid));
 
         // 7. 写开箱记录：超级大奖写入公告（is_gonggao=1），其它不公告
@@ -203,7 +203,7 @@ public class BaoxiangService {
         result.put("myQb", jdbc.queryForObject(
                 "SELECT qb FROM cf2_user WHERE userid = :userid", map("userid", userid), Integer.class));
         result.put("myCfdian", jdbc.queryForObject(
-                "SELECT cfdian FROM cf2_depot WHERE userid = :userid", map("userid", userid), Integer.class));
+                "SELECT cfdian FROM cf2_user WHERE userid = :userid", map("userid", userid), Integer.class));
         return result;
     }
 

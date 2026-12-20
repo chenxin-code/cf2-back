@@ -50,14 +50,56 @@ public class UserService {
         return list.isEmpty() || list.get(0) == null ? "" : list.get(0);
     }
 
-    /** 查询某个用户的游戏仓库（cf2_depot 的一整行，字段很多：cfdian、count、v_count 以及各种武器数量） */
+    /**
+     * 查询某个用户的游戏仓库。
+     *
+     * <p>仓库由两部分组成：</p>
+     * <ul>
+     *   <li>CF点：存在 cf2_user.cfdian 字段里</li>
+     *   <li>道具：存在 cf2_depot 表里，一个用户的一种道具占一行（item 道具名称、count 数量）</li>
+     * </ul>
+     *
+     * @return { cfdian: 当前CF点, kinds: 道具种类数, total: 道具总件数,
+     *           items: [{ item: '火麒麟（永久）', count: 2 }, ...] }
+     */
     public Map<String, Object> getDepot(Integer userid) {
-        List<Map<String, Object>> rows = jdbc.queryForList(
-                "SELECT * FROM cf2_depot WHERE userid = :userid", map("userid", userid));
-        if (rows.isEmpty()) {
-            throw new BizException("游戏仓库数据不存在");
+        List<Map<String, Object>> users = jdbc.queryForList(
+                "SELECT cfdian FROM cf2_user WHERE userid = :userid", map("userid", userid));
+        if (users.isEmpty()) {
+            throw new BizException("用户不存在");
         }
-        return rows.get(0);
+        Integer cfdian = ParamUtil.toInt(users.get(0).get("cfdian"));
+
+        // 只取数量大于 0 的道具，按入库顺序（id 升序）展示
+        List<Map<String, Object>> items = jdbc.queryForList(
+                "SELECT item, count FROM cf2_depot WHERE userid = :userid AND count > 0 ORDER BY id ASC",
+                map("userid", userid));
+        long total = 0;
+        for (Map<String, Object> row : items) {
+            Integer count = ParamUtil.toInt(row.get("count"));
+            total += count == null ? 0 : count;
+        }
+
+        Map<String, Object> result = new LinkedHashMap<String, Object>();
+        result.put("cfdian", cfdian == null ? 0 : cfdian);
+        result.put("kinds", items.size());
+        result.put("total", total);
+        result.put("items", items);
+        return result;
+    }
+
+    /**
+     * 往某个用户的游戏仓库里增加道具：没有这件道具就新增一行，已有就累加数量。
+     * 借助 (userid, item) 唯一索引 + ON DUPLICATE KEY UPDATE，一条 SQL 完成“有则加、无则插”。
+     *
+     * @param userid   用户 ID
+     * @param item     道具名称（商城购买时就是商品名称，活动奖品如“火麒麟（永久）”）
+     * @param quantity 增加的数量
+     */
+    public void addDepotItem(Integer userid, String item, int quantity) {
+        jdbc.update("INSERT INTO cf2_depot (userid, item, count) VALUES (:userid, :item, :quantity) "
+                        + "ON DUPLICATE KEY UPDATE count = count + :quantity",
+                map("userid", userid, "item", item, "quantity", quantity));
     }
 
     /** 查询某个用户的基础信息（不含密码） */

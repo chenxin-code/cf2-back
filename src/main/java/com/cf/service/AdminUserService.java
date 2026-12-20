@@ -30,6 +30,9 @@ public class AdminUserService {
     @Autowired
     private DbHelper dbHelper;
 
+    @Autowired
+    private UserService userService;
+
     /**
      * 用户列表（分页），支持按用户名模糊、用户ID、三种权限状态、注册时间段筛选。
      * 老项目按注册时间升序排列（最早注册的在前）。
@@ -108,37 +111,42 @@ public class AdminUserService {
     // 仓库列表 / 占卜列表 / 刮刮乐列表 / 生财宝箱列表
     // =====================================================================
 
-    /** 仓库列表（分页）：可按用户名、用户ID、是否有王者（k_count 是否大于 0）筛选，按用户ID升序 */
+    /**
+     * 仓库列表（分页）：列出所有用户及其仓库概况（CF点、道具种类数、道具总件数）。
+     * 可按用户名（模糊）、用户ID（精确）、道具名称（模糊，筛选拥有该道具的用户）筛选，按用户ID升序。
+     */
     public PageResult depots(Map<String, String> params) {
         SqlWhere where = new SqlWhere()
-                .like("username", ParamUtil.q(params, "username"))
-                .eq("userid", ParamUtil.qInt(params, "userid"));
-        String isK = ParamUtil.q(params, "is_k");
-        if ("有王者".equals(isK)) {
-            where.raw("k_count <> 0", null);
-        } else if ("无王者".equals(isK)) {
-            where.raw("k_count = 0", null);
+                .like("u.username", ParamUtil.q(params, "username"))
+                .eq("u.userid", ParamUtil.qInt(params, "userid"));
+
+        // 道具名称筛选：只要仓库里有任意一件数量大于 0 的道具名称包含关键词，就算命中
+        String item = ParamUtil.q(params, "item");
+        if (ParamUtil.hasText(item)) {
+            where.raw("EXISTS (SELECT 1 FROM cf2_depot d WHERE d.userid = u.userid AND d.count > 0 "
+                            + "AND d.item LIKE :itemKw)",
+                    map("itemKw", "%" + item + "%"));
         }
+
+        String from = " FROM cf2_user u";
         return dbHelper.queryPage(
-                "SELECT * FROM cf2_depot" + where.sql(),
-                "SELECT COUNT(*) FROM cf2_depot" + where.sql(),
-                " ORDER BY userid ASC",
+                "SELECT u.userid, u.username, u.cfdian, "
+                        + "(SELECT COUNT(*) FROM cf2_depot d WHERE d.userid = u.userid AND d.count > 0) AS kinds, "
+                        + "(SELECT COALESCE(SUM(d.count), 0) FROM cf2_depot d WHERE d.userid = u.userid) AS total"
+                        + from + where.sql(),
+                "SELECT COUNT(*)" + from + where.sql(),
+                " ORDER BY u.userid ASC",
                 where.params(),
                 ParamUtil.qInt(params, "page"),
                 ParamUtil.qInt(params, "pageSize"));
     }
 
-    /** 查看某个用户的完整仓库数据（后台“查看仓库”弹窗用） */
+    /** 查看某个用户的完整仓库数据（后台“查看仓库”弹窗用，格式和前台 /api/depot/me 一样） */
     public Map<String, Object> depot(Integer userid) {
         if (userid == null) {
             throw new BizException("请指定用户");
         }
-        List<Map<String, Object>> rows = jdbc.queryForList(
-                "SELECT * FROM cf2_depot WHERE userid = :userid", map("userid", userid));
-        if (rows.isEmpty()) {
-            throw new BizException("仓库数据不存在");
-        }
-        return rows.get(0);
+        return userService.getDepot(userid);
     }
 
     /** 占卜信息列表（分页）：可按用户名、用户ID、是否中过奖（zhongjiang_count 是否大于 0）筛选，按用户ID升序 */

@@ -26,7 +26,7 @@ import static com.cf.common.ParamUtil.map;
  *   <li>翻牌消耗 1 个占卜球，从 3 张卡牌里选 1 张翻开</li>
  *   <li>抽一次随机数 s ∈ [10, 150]，只有 s == 66 才中奖（概率 1/141）</li>
  *   <li>中奖：选中的卡牌就是目标武器（永久），另外两张是 100~700 CF点（装饰用，不发放）</li>
- *   <li>没中奖：目标武器随机藏在另外两张牌之一，选中的卡牌是 100~700 CF点（真实发放到仓库）</li>
+ *   <li>没中奖：目标武器随机藏在另外两张牌之一，选中的卡牌是 100~700 CF点（真实发放）</li>
  * </ul>
  */
 @Service
@@ -43,7 +43,7 @@ public class ZhanbuService {
 
     /**
      * 占卜奖池里的 7 把永久武器。
-     * key 就是 cf2_depot 表里对应的武器数量列名（同时也是老项目图片的文件名），value 是中文名。
+     * key 是老项目图片的文件名（也是前端选择目标武器时传的参数），value 是中文名。
      * 使用 LinkedHashMap 保持插入顺序，前端按这个顺序展示 7 个武器选项。
      */
     private static final Map<String, String> WEAPONS = new LinkedHashMap<String, String>();
@@ -152,8 +152,8 @@ public class ZhanbuService {
      *   <li>校验并锁定占卜数据，占卜球不足直接报错</li>
      *   <li>扣 1 个占卜球、翻牌次数 +1</li>
      *   <li>服务器随机决定中奖与否、每张牌展示的内容、发放的 CF点奖励</li>
-     *   <li>中奖发武器（仓库对应列 +1、武器总数 +1、V总数 +1、中奖次数 +1、写中奖公告）</li>
-     *   <li>没中奖发 CF点（仓库 CF点增加、写普通翻牌记录）</li>
+     *   <li>中奖发武器（仓库增加一把同名永久武器、中奖次数 +1、写中奖公告）</li>
+     *   <li>没中奖发 CF点（账户 CF点增加、写普通翻牌记录）</li>
      *   <li>把更新后的数据一并返回，前端直接刷新界面</li>
      * </ol>
      *
@@ -218,9 +218,8 @@ public class ZhanbuService {
             // 中奖次数 +1
             jdbc.update("UPDATE cf2_zhanbu SET zhongjiang_count = zhongjiang_count + 1 WHERE userid = :userid",
                     map("userid", userid));
-            // 武器入库：对应武器列 +1、武器总数 count +1、英雄级(V)总数 v_count +1
-            jdbc.update("UPDATE cf2_depot SET " + weaponKey + " = " + weaponKey + " + 1, "
-                    + "count = count + 1, v_count = v_count + 1 WHERE userid = :userid", map("userid", userid));
+            // 武器入库：仓库里增加一把同名永久武器（如“火麒麟（永久）”）
+            userService.addDepotItem(userid, weaponName + "（永久）", 1);
             // 写翻牌记录，中奖记录会展示在“中奖公告”里
             jdbc.update("INSERT INTO cf2_zhanbu_fanpai "
                             + "(userid, username, fanpai, fanpaitime, fanpaiobj, fanpaimubiao, is_gonggao) "
@@ -257,7 +256,7 @@ public class ZhanbuService {
             tishi = "获得" + reward + "CF点 请查收";
 
             // CF点入账
-            jdbc.update("UPDATE cf2_depot SET cfdian = cfdian + :reward WHERE userid = :userid",
+            jdbc.update("UPDATE cf2_user SET cfdian = cfdian + :reward WHERE userid = :userid",
                     map("reward", reward, "userid", userid));
             // 写翻牌记录（不公告）
             jdbc.update("INSERT INTO cf2_zhanbu_fanpai "
@@ -283,7 +282,7 @@ public class ZhanbuService {
         result.put("myQb", jdbc.queryForObject(
                 "SELECT qb FROM cf2_user WHERE userid = :userid", map("userid", userid), Integer.class));
         result.put("myCfdian", jdbc.queryForObject(
-                "SELECT cfdian FROM cf2_depot WHERE userid = :userid", map("userid", userid), Integer.class));
+                "SELECT cfdian FROM cf2_user WHERE userid = :userid", map("userid", userid), Integer.class));
         return result;
     }
 

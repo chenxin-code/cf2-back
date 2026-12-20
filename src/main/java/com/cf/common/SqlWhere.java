@@ -105,7 +105,7 @@ public class SqlWhere {
         return this;
     }
 
-    /** 自定义条件片段（自己写 SQL 片段和参数名），例如 "k_count > 0" */
+    /** 自定义条件片段（自己写 SQL 片段和参数名），例如 "EXISTS (SELECT 1 FROM cf2_depot d WHERE ...)" */
     public SqlWhere raw(String condition, Map<String, Object> extraParams) {
         sql.append(" AND (").append(condition).append(")");
         if (extraParams != null) {

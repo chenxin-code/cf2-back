@@ -73,7 +73,7 @@ public class GuagualeService {
         }
     }
 
-    /** 六把可刮武器的规则表，key 即 cf2_depot 表里的武器列名（王者之心是 k_count 那一类） */
+    /** 六把可刮武器的规则表，key 是老项目图片的文件名（也是前端传的武器参数） */
     private static final Map<String, Rule> RULES = new LinkedHashMap<String, Rule>();
 
     static {
@@ -185,8 +185,8 @@ public class GuagualeService {
         jdbc.update("UPDATE cf2_guaguale SET pay = pay + :qb, guaguaka = guaguaka + :cards WHERE userid = :userid",
                 map("qb", qb, "cards", cards, "userid", userid));
 
-        // 5. 赠送的 CF点直接进游戏仓库
-        jdbc.update("UPDATE cf2_depot SET cfdian = cfdian + :cfdian WHERE userid = :userid",
+        // 5. 赠送的 CF点直接进账户
+        jdbc.update("UPDATE cf2_user SET cfdian = cfdian + :cfdian WHERE userid = :userid",
                 map("cfdian", cfdian, "userid", userid));
 
         // 6. 写充值记录（后台可查）
@@ -304,15 +304,7 @@ public class GuagualeService {
 
         // 7. 中了永久武器 → 发到游戏仓库
         if (weaponWin) {
-            if (rule.special) {
-                // 王者之心：武器列 +1、武器总数 count +1、王者级(K)数量 k_count +1
-                jdbc.update("UPDATE cf2_depot SET wangzhezhixin = wangzhezhixin + 1, "
-                        + "count = count + 1, k_count = k_count + 1 WHERE userid = :userid", map("userid", userid));
-            } else {
-                // 其它英雄级武器：武器列 +1、武器总数 count +1、英雄级(V)数量 v_count +1
-                jdbc.update("UPDATE cf2_depot SET " + obj + " = " + obj + " + 1, "
-                        + "count = count + 1, v_count = v_count + 1 WHERE userid = :userid", map("userid", userid));
-            }
+            userService.addDepotItem(userid, rule.name + "（永久）", 1);
         }
 
         // 8. 写刮卡记录（guakaobj 始终记中文名；是否公告见上面的 gonggao 标记）
@@ -335,7 +327,7 @@ public class GuagualeService {
         result.put("myQb", jdbc.queryForObject(
                 "SELECT qb FROM cf2_user WHERE userid = :userid", map("userid", userid), Integer.class));
         result.put("myCfdian", jdbc.queryForObject(
-                "SELECT cfdian FROM cf2_depot WHERE userid = :userid", map("userid", userid), Integer.class));
+                "SELECT cfdian FROM cf2_user WHERE userid = :userid", map("userid", userid), Integer.class));
         return result;
     }
 
@@ -388,9 +380,8 @@ public class GuagualeService {
         jdbc.update("UPDATE cf2_guaguale SET jifen = jifen - :cost WHERE userid = :userid",
                 map("cost", rule.exchangeCost, "userid", userid));
 
-        // 4. 武器入库：武器列 +1、武器总数 count +1、英雄级(V)数量 v_count +1
-        jdbc.update("UPDATE cf2_depot SET " + key + " = " + key + " + 1, "
-                + "count = count + 1, v_count = v_count + 1 WHERE userid = :userid", map("userid", userid));
+        // 4. 武器入库：仓库里增加一把同名永久武器
+        userService.addDepotItem(userid, rule.name + "（永久）", 1);
 
         // 5. 写兑换记录（文字格式与老项目数据库保持一致，后台筛选会用到）
         String duihuanText = "使用" + rule.exchangeCost + "积分兑换了" + rule.name + "（永久）";

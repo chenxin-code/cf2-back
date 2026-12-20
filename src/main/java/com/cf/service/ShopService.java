@@ -2,7 +2,6 @@ package com.cf.service;
 
 import com.cf.common.BizException;
 import com.cf.common.DbHelper;
-import com.cf.common.DepotFields;
 import com.cf.common.PageResult;
 import com.cf.common.TimeUtil;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -99,7 +98,6 @@ public class ShopService {
         }
         Map<String, Object> goods = goodsList.get(0);
         String goodsname = String.valueOf(goods.get("goodsname"));
-        String depotName = DepotFields.requireColumn(String.valueOf(goods.get("depot_name")));
 
         // 3. 库存校验
         int number = ((Number) goods.get("number")).intValue();
@@ -136,11 +134,11 @@ public class ShopService {
             payUnit = "QB";
         } else {
             Integer curCfdian = jdbc.queryForObject(
-                    "SELECT cfdian FROM cf2_depot WHERE userid = :userid", map("userid", userid), Integer.class);
+                    "SELECT cfdian FROM cf2_user WHERE userid = :userid", map("userid", userid), Integer.class);
             if (curCfdian == null || curCfdian < payCfdian) {
                 throw new BizException("抱歉！你的CF点不足！");
             }
-            jdbc.update("UPDATE cf2_depot SET cfdian = cfdian - :pay WHERE userid = :userid",
+            jdbc.update("UPDATE cf2_user SET cfdian = cfdian - :pay WHERE userid = :userid",
                     map("pay", payCfdian, "userid", userid));
             payAmount = payCfdian;
             payUnit = "CF点";
@@ -149,24 +147,8 @@ public class ShopService {
         // 6. 库存减 1
         jdbc.update("UPDATE cf2_goods SET number = number - 1 WHERE goodsid = :goodsid", map("goodsid", goodsid));
 
-        // 7. 把道具发到仓库，并更新“武器总数 / V总数 / 角色总数”等统计列
-        //    不同类别的商品统计口径不同（与老项目一致）：
-        //    - goodsid 1、2 是角色（审判者、零）：角色总数+1、V总数+1
-        //    - goodsid 17 是苍雷：只算武器总数+1，不算 V
-        //    - 其它英雄级武器：武器总数+1、V总数+1
-        if (goodsid == 1 || goodsid == 2) {
-            jdbc.update("UPDATE cf2_depot SET " + depotName + " = " + depotName + " + 1, "
-                            + "juese_count = juese_count + 1, v_count = v_count + 1 WHERE userid = :userid",
-                    map("userid", userid));
-        } else if (goodsid == 17) {
-            jdbc.update("UPDATE cf2_depot SET " + depotName + " = " + depotName + " + 1, "
-                            + "count = count + 1 WHERE userid = :userid",
-                    map("userid", userid));
-        } else {
-            jdbc.update("UPDATE cf2_depot SET " + depotName + " = " + depotName + " + 1, "
-                            + "count = count + 1, v_count = v_count + 1 WHERE userid = :userid",
-                    map("userid", userid));
-        }
+        // 7. 把道具发到仓库：买的什么商品，仓库里就增加一件同名的道具
+        userService.addDepotItem(userid, goodsname, 1);
 
         // 8. 写购买记录（后台可查）
         String buyText = "花费" + payAmount + payUnit + "购买" + goodsname;

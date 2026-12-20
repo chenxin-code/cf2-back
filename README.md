@@ -4,7 +4,7 @@
 只负责提供 JSON 接口，不再输出 HTML 页面；页面全部由前端工程 `D:/web/cf2-front` 负责。
 
 - 技术栈：**Spring Boot 2.7.10 + Java 8 + Spring JDBC（NamedParameterJdbcTemplate）**
-- 数据库：**本机 MySQL 80 的 `cf2` 库（由老库 `cf` 复制而来，18 张老表结构不变、统一 `cf2_` 前缀；另新增 1 张 `cf2_cdkey` 表存 CDKEY 生成与兑换记录）**
+- 数据库：**本机 MySQL 80 的 `cf2` 库（由老库 `cf` 复制而来，18 张老表统一 `cf2_` 前缀；其中 `cf2_depot` 重新设计成通用道具表（userid + item + count，一个用户的一种道具占一行，可以存任意道具），`cf2_goods` 去掉了 `depot_name` 列（商品名称不再受仓库道具限制，购买后按商品名称原样发到仓库），`cf2_user` 新增 `cfdian` 列存当前 CF点，`cf2_goods.logo` 加宽为 varchar(500) 存图片链接；另新增 1 张 `cf2_cdkey` 表存 CDKEY 生成与兑换记录）**
 - 端口：**8081**（老 PHP 项目用的是 8080，两个可以同时开，互不影响）
 - 代码里写了大量中文注释，适合 Java 萌新边看边学
 
@@ -15,7 +15,7 @@
 ```
 cf2-back/
 ├─ pom.xml                         Maven 工程描述（相当于前端的 package.json）
-├─ cf2.sql                         数据库结构与初始数据（商品 / 公告 / 管理员，不含测试账号数据）
+├─ cf2.sql                         数据库结构与初始数据（公告 / 管理员，商品表为空，不含测试账号数据）
 ├─ src/main/resources/
 │   └─ application.yml             配置文件：端口、数据库账号密码、上传目录等
 └─ src/main/java/com/cf/
@@ -31,7 +31,6 @@ cf2-back/
    │   ├─ SqlWhere.java            动态拼接 WHERE 条件的小工具（全部用 :参数 防止注入）
    │   ├─ DbHelper.java            数据库小工具（取时间戳列等）
    │   ├─ BadWords.java            聊天敏感词过滤 + 敏感词库
-   │   ├─ DepotFields.java         仓库 45 个道具列的白名单（动态拼列名防注入）
    │   ├─ SessionConst.java        Session 里用到的 key 常量
    │   ├─ LoginUser.java           登录用户信息（存 Session）
    │   ├─ AdminUser.java           登录管理员信息（存 Session）
@@ -51,7 +50,7 @@ cf2-back/
    │   ├─ AdminAuthController.java     后台登录 / 注销 / 当前管理员
    │   ├─ AdminDashboardController.java 后台首页统计
    │   ├─ AdminUserController.java     后台：用户、仓库、三个活动的用户数据
-   │   ├─ AdminGoodsController.java    后台：商品折扣、进货
+   │   ├─ AdminGoodsController.java    后台：商品增删改查、折扣、进货
    │   ├─ AdminCdkeyController.java    后台：生成 CDKEY
    │   ├─ AdminRecordController.java   后台：11 种记录查询
    │   ├─ AdminChatController.java     后台：聊天室管理
@@ -67,7 +66,7 @@ cf2-back/
        ├─ BaoxiangService.java     生财宝箱：买钥匙、开箱
        ├─ CdkeyService.java        CDKEY：后台生成（并发站长聊天室）、前台凭码兑换 QB
        ├─ AdminUserService.java    后台用户/仓库/活动数据查询、权限开关
-       ├─ AdminGoodsService.java   后台商品折扣、进货
+       ├─ AdminGoodsService.java   后台商品增删改查、折扣、进货
        ├─ AdminRecordService.java  后台 11 种记录的分页筛选查询
        ├─ AdminNoticeService.java  后台公告修改
        └─ AdminDashboardService.java 后台首页统计
@@ -79,7 +78,7 @@ cf2-back/
 
 1. **本机 MySQL 80 已启动**（Windows 服务名 `MySQL80`），账号 `root`、空密码，库名 `cf2`（由老库 `cf` 复制并改为 `cf2_` 表名前缀）。
    - 数据库连接配置在 `src/main/resources/application.yml` 的 `spring.datasource` 下面，账号密码不一样就改那里。
-   - 还没有 `cf2` 库（比如换了一台电脑）时，导入根目录的 `cf2.sql` 即可一键建库：19 张表（18 张老表 + 新表 `cf2_cdkey`）+ 商品 / 公告 / 管理员种子数据，不含普通测试账号数据。
+   - 还没有 `cf2` 库（比如换了一台电脑）时，导入根目录的 `cf2.sql` 即可一键建库：19 张表（18 张老表 + 新表 `cf2_cdkey`）+ 公告 / 管理员种子数据（商品表 `cf2_goods` 初始为空，由后台「商品信息」页添加），不含普通测试账号数据。
      ```bash
      cd D:/web/cf2-back
      "C:/Program Files/MySQL/MySQL Server 8.0/bin/mysql.exe" -u root --default-character-set=utf8mb3 < cf2.sql
@@ -185,8 +184,8 @@ Session 里：
 | POST | `/api/home/dianzan` | 点赞（每分钟 1 次，随机 10~100 QB，首赞 100QB） |
 | GET | `/api/home/dianzan/records?page=` | 我的点赞记录 |
 | GET | `/api/user/stats` | 个人统计（QB、CF点、累计获得、点赞数等） |
-| GET | `/api/depot/me` | 我的游戏仓库 |
-| GET | `/api/depot/user/{userid}` | 查看某人的仓库 |
+| GET | `/api/depot/me` | 我的游戏仓库：`{ cfdian, kinds, total, items: [{ item, count }] }`（CF点、道具种类数、道具总件数、道具明细） |
+| GET | `/api/depot/user/{userid}` | 查看某人的仓库（格式同 `/api/depot/me`） |
 | GET | `/api/chat/info` | 聊天室说明（noticeid=7） |
 | GET | `/api/chat/messages?maxId=0` | 拉取 id > maxId 的聊天消息 |
 | POST | `/api/chat/send` | 发聊天消息，body `{msg}` |
@@ -250,12 +249,15 @@ Session 里：
 | GET | `/api/admin/dashboard` | 后台首页统计 |
 | GET | `/api/admin/users` | 用户列表（筛选：username、userid、loginroot、dianzanroot、chatroot、registertime1、registertime2、page） |
 | POST | `/api/admin/users/toggle` | 切权限开关，body `{userid, field: "loginroot"\|"dianzanroot"\|"chatroot"}` |
-| GET | `/api/admin/depots` | 仓库列表（筛选：username、userid、is_k=有王者/无王者） |
-| GET | `/api/admin/depots/{userid}` | 某用户完整仓库 |
+| GET | `/api/admin/depots` | 仓库列表（筛选：username、userid、item=道具名称关键词，每行返回 CF点、道具种类数、道具总件数） |
+| GET | `/api/admin/depots/{userid}` | 某用户完整仓库（格式同 `/api/depot/me`） |
 | GET | `/api/admin/zhanbu` | 占卜用户数据（筛选：username、userid、is_zhongjiang） |
 | GET | `/api/admin/guaguale` | 刮刮乐用户数据（筛选：username、userid） |
 | GET | `/api/admin/baoxiang` | 宝箱用户数据（筛选：username、userid、is_zhongjiang） |
-| GET | `/api/admin/goods` | 商品列表 |
+| GET | `/api/admin/goods` | 商品列表（可选 `?keyword=` 按商品名称模糊搜索） |
+| POST | `/api/admin/goods/create` | 新增商品，body `{goodsname, qb, cfdian, zhekou, desc, logo, number}`。`goodsname` 随便起名不受限制，买家购买后就是往仓库加一件同名的道具（`cf2_depot.item = goodsname`）；`logo` 存图片链接（`http(s)://` 或 `/` 开头），`cfdian` 为 100 的整数倍 |
+| POST | `/api/admin/goods/update` | 编辑商品，body 同新增再加 `goodsid` |
+| POST | `/api/admin/goods/delete` | 删除商品，body `{goodsid}` |
 | POST | `/api/admin/goods/zhekou` | 改折扣，body `{goodsid, zhekou: 8\|9\|10}` |
 | POST | `/api/admin/goods/jinhuo` | 进货，body `{goodsid, x}` |
 | GET | `/api/admin/goods/name?goodsid=` | 查询商品名 |
