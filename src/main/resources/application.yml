@@ -8,13 +8,15 @@ server:
   port: 8081
   servlet:
     session:
-      # 登录会话（Session）过期时间：2 小时没有操作就需要重新登录
-      timeout: 2h
+      # 登录会话（Session）过期时间：7 天没有操作才需要重新登录
+      timeout: 7d
       cookie:
         # 浏览器 JS 读不到 Cookie，更安全
         http-only: true
         # 同站策略：配合前端开发服务器代理，Cookie 可以正常携带
         same-site: lax
+        # 默认 Cookie 关掉浏览器就失效；设成 7 天，重开浏览器也能保持登录
+        max-age: 7d
 
 spring:
   datasource:

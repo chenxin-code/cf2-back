@@ -144,6 +144,8 @@ JAVA_HOME=D:/Java/jdk1.8.0_191 D:/apache-maven-3.8.8/bin/mvn \
 后台记录查询在此基础上多了 `allTotal`（不加筛选条件的总条数）和 `percent`（筛选占比 %）。
 
 **登录态**用 Cookie 里的 `JSESSIONID` 维持（前端 axios 要带 `withCredentials` 或同源代理）。
+Cookie 有效期 7 天（`application.yml` 的 `server.servlet.session` 里配置），关掉浏览器再打开也不用重新登录；
+但 Session 是存在后端内存里的，**重启后端服务后所有登录都会失效**，需要重新登录。
 Session 里：
 - `ok` → 普通用户（`LoginUser`，含 userid、username）
 - `yes` → 管理员（`AdminUser`，含 managerid、managername）
