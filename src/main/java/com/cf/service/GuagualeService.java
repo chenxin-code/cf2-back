@@ -60,7 +60,7 @@ public class GuagualeService {
         final int exchangeCost;
         /** 是否是王者之心（有额外的 1/4 概率判定） */
         final boolean special;
-        /** 前端展示用图片（图片文件放在 cf2-front/public/images/guaguale/ 下） */
+        /** 前端展示用图片（腾讯 CDN 外链，透明底 675×300 横图） */
         final String image;
 
         Rule(String name, Integer[] hitArr, int bigJifen, int exchangeCost, boolean special, String image) {
@@ -77,12 +77,12 @@ public class GuagualeService {
     private static final Map<String, Rule> RULES = new LinkedHashMap<String, Rule>();
 
     static {
-        RULES.put("sishen", new Rule("死神", new Integer[]{555, 666}, 10, 98, false, "/images/guaguale/sishen.jpg"));
-        RULES.put("wuying", new Rule("无影", new Integer[]{555, 666}, 10, 98, false, "/images/guaguale/wuying.png"));
-        RULES.put("tianlong", new Rule("天龙", new Integer[]{555, 666, 777}, 5, 80, false, "/images/guaguale/tianlong.png"));
-        RULES.put("tulong", new Rule("屠龙", new Integer[]{555, 666, 777, 888}, 3, 60, false, "/images/guaguale/tulong.png"));
-        RULES.put("xiuluo", new Rule("修罗", new Integer[]{555, 666, 777, 888}, 5, 50, false, "/images/guaguale/xiuluo.jpg"));
-        RULES.put("wangzhezhixin", new Rule("王者之心", new Integer[]{555, 666}, 10, 0, true, "/images/guaguale/wangzhezhixin.jpg"));
+        RULES.put("sishen", new Rule("M4A1-死神", new Integer[]{555, 666}, 10, 98, false, "https://mcdn.gtimg.com/bbcdn/cf/serial/C0988.png"));
+        RULES.put("wuying", new Rule("AK47-无影", new Integer[]{555, 666}, 10, 98, false, "https://mcdn.gtimg.com/bbcdn/cf/serial/C0703.png"));
+        RULES.put("tianlong", new Rule("AWM-天龙", new Integer[]{555, 666, 777}, 5, 80, false, "https://mcdn.gtimg.com/bbcdn/cf/serial/C0437.png"));
+        RULES.put("tulong", new Rule("屠龙", new Integer[]{555, 666, 777, 888}, 3, 60, false, "https://mcdn.gtimg.com/bbcdn/cf/serial/C0548.png"));
+        RULES.put("xiuluo", new Rule("沙鹰-修罗", new Integer[]{555, 666, 777, 888}, 5, 50, false, "https://mcdn.gtimg.com/bbcdn/cf/serial/C0627.png"));
+        RULES.put("wangzhezhixin", new Rule("王者之心", new Integer[]{555, 666}, 10, 0, true, "https://mcdn.gtimg.com/bbcdn/cf/serial/C0748.png"));
     }
 
     /** s 命中的大额积分：222 → 200 分 */
@@ -352,7 +352,7 @@ public class GuagualeService {
     }
 
     /**
-     * 积分兑换武器（死神 98 分 / 无影 98 分 / 天龙 80 分 / 屠龙 60 分 / 修罗 50 分）。
+     * 积分兑换武器（M4A1-死神 98 分 / AK47-无影 98 分 / AWM-天龙 80 分 / 屠龙 60 分 / 沙鹰-修罗 50 分）。
      * 王者之心不可兑换。
      *
      * @param key 武器 key

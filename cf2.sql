@@ -88,7 +88,7 @@ DROP TABLE IF EXISTS `cf2_depot`;
 CREATE TABLE `cf2_depot` (
   `id` int unsigned NOT NULL AUTO_INCREMENT,
   `userid` smallint unsigned NOT NULL COMMENT '用户ID（对应 cf2_user.userid）',
-  `item` varchar(50) NOT NULL COMMENT '道具名称（商城购买就是商品名称，活动奖品如“修罗”）',
+  `item` varchar(50) NOT NULL COMMENT '道具名称（商城购买就是商品名称，活动奖品如“沙鹰-修罗”）',
   `count` int NOT NULL DEFAULT '0' COMMENT '拥有数量',
   PRIMARY KEY (`id`),
   UNIQUE KEY `uk_userid_item` (`userid`,`item`)
