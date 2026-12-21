@@ -31,7 +31,7 @@ public class AdminDashboardService {
         result.put("userCount", count("cf2_user"));                 // 注册用户数
         Long depotItems = jdbc.queryForObject(
                 "SELECT COALESCE(SUM(count), 0) FROM cf2_depot", map(), Long.class);
-        result.put("depotCount", depotItems == null ? 0L : depotItems); // 仓库道具总件数
+        result.put("depotCount", depotItems == null ? 0L : depotItems); // 仓库武器总件数
         result.put("goodsCount", count("cf2_goods"));               // 商品种类数
         Long stock = jdbc.queryForObject(
                 "SELECT COALESCE(SUM(number), 0) FROM cf2_goods", map(), Long.class);

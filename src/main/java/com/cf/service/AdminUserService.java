@@ -112,15 +112,15 @@ public class AdminUserService {
     // =====================================================================
 
     /**
-     * 仓库列表（分页）：列出所有用户及其仓库概况（道具种类数、道具总件数）。
-     * 可按用户名（模糊）、用户ID（精确）、道具名称（模糊，筛选拥有该道具的用户）筛选，按用户ID升序。
+     * 仓库列表（分页）：列出所有用户及其武器总件数。
+     * 可按用户名（模糊）、用户ID（精确）、武器名称（模糊，筛选拥有该武器的用户）筛选，按用户ID升序。
      */
     public PageResult depots(Map<String, String> params) {
         SqlWhere where = new SqlWhere()
                 .like("u.username", ParamUtil.q(params, "username"))
                 .eq("u.userid", ParamUtil.qInt(params, "userid"));
 
-        // 道具名称筛选：只要仓库里有任意一件数量大于 0 的道具名称包含关键词，就算命中
+        // 武器名称筛选：只要仓库里有任意一件数量大于 0 的武器名称包含关键词，就算命中
         String item = ParamUtil.q(params, "item");
         if (ParamUtil.hasText(item)) {
             where.raw("EXISTS (SELECT 1 FROM cf2_depot d WHERE d.userid = u.userid AND d.count > 0 "
@@ -131,7 +131,6 @@ public class AdminUserService {
         String from = " FROM cf2_user u";
         return dbHelper.queryPage(
                 "SELECT u.userid, u.username, "
-                        + "(SELECT COUNT(*) FROM cf2_depot d WHERE d.userid = u.userid AND d.count > 0) AS kinds, "
                         + "(SELECT COALESCE(SUM(d.count), 0) FROM cf2_depot d WHERE d.userid = u.userid) AS total"
                         + from + where.sql(),
                 "SELECT COUNT(*)" + from + where.sql(),

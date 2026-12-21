@@ -4,7 +4,7 @@
 只负责提供 JSON 接口，不再输出 HTML 页面；页面全部由前端工程 `D:/web/cf2-front` 负责。
 
 - 技术栈：**Spring Boot 2.7.10 + Java 8 + Spring JDBC（NamedParameterJdbcTemplate）**
-- 数据库：**本机 MySQL 80 的 `cf2` 库（由老库 `cf` 复制而来，18 张老表统一 `cf2_` 前缀；其中 `cf2_depot` 重新设计成通用道具表（userid + item + count，一个用户的一种道具占一行，可以存任意道具），`cf2_goods` 去掉了 `depot_name` 列（商品名称不再受仓库道具限制，购买后按商品名称原样发到仓库），`cf2_user` 新增 `cfdian` 列存当前 CF点，`cf2_goods.logo` 加宽为 varchar(500) 存图片链接；另新增 4 张表：`cf2_cdkey` 存 CDKEY 生成与兑换记录，`cf2_lunhui`、`cf2_lunhui_goumai`、`cf2_lunhui_choujiang` 存轮回抽奖的用户数据、购买记录和中奖记录）**
+- 数据库：**本机 MySQL 80 的 `cf2` 库（由老库 `cf` 复制而来，18 张老表统一 `cf2_` 前缀；其中 `cf2_depot` 重新设计为游戏仓库表（userid + item + count，一个用户的一种武器占一行，不再固定 43 个武器列），`cf2_goods` 去掉了 `depot_name` 列（商品名称不再受仓库限制，购买后按商品名称原样发到仓库），`cf2_user` 新增 `cfdian` 列存当前 CF点，`cf2_goods.logo` 加宽为 varchar(500) 存图片链接；另新增 4 张表：`cf2_cdkey` 存 CDKEY 生成与兑换记录，`cf2_lunhui`、`cf2_lunhui_goumai`、`cf2_lunhui_choujiang` 存轮回抽奖的用户数据、购买记录和中奖记录）**
 - 端口：**8081**（老 PHP 项目用的是 8080，两个可以同时开，互不影响）
 - 代码里写了大量中文注释，适合 Java 萌新边看边学
 
@@ -186,7 +186,7 @@ Session 里：
 | POST | `/api/home/dianzan` | 点赞（每分钟 1 次，随机 10~100 QB，首赞 100QB） |
 | GET | `/api/home/dianzan/records?page=` | 我的点赞记录 |
 | GET | `/api/user/stats` | 个人统计（QB、CF点、累计获得、点赞数等） |
-| GET | `/api/depot/me` | 我的游戏仓库：`{ cfdian, kinds, total, items: [{ item, count, image }] }`（CF点、道具种类数、道具总件数、道具明细；`image` 是道具展示图：商城商品取商品图片，占卜/刮刮乐/轮回抽奖的武器和道具取固定外链图，都没有时为空字符串） |
+| GET | `/api/depot/me` | 我的游戏仓库：`{ cfdian, total, items: [{ item, count, image }] }`（CF点、武器总件数、武器明细；`image` 是武器展示图：商城商品取商品图片，占卜/刮刮乐/轮回抽奖的奖品取固定外链图，都没有时为空字符串） |
 | GET | `/api/depot/user/{userid}` | 查看某人的仓库（格式同 `/api/depot/me`） |
 | GET | `/api/chat/info` | 聊天室说明（noticeid=7） |
 | GET | `/api/chat/messages?maxId=0` | 拉取 id > maxId 的聊天消息 |
@@ -264,14 +264,14 @@ Session 里：
 | GET | `/api/admin/dashboard` | 后台首页统计 |
 | GET | `/api/admin/users` | 用户列表（筛选：username、userid、loginroot、dianzanroot、chatroot、registertime1、registertime2、page） |
 | POST | `/api/admin/users/toggle` | 切权限开关，body `{userid, field: "loginroot"\|"dianzanroot"\|"chatroot"}` |
-| GET | `/api/admin/depots` | 仓库列表（筛选：username、userid、item=道具名称关键词，每行返回道具种类数、道具总件数） |
+| GET | `/api/admin/depots` | 仓库列表（筛选：username、userid、item=武器名称关键词，每行返回武器总件数） |
 | GET | `/api/admin/depots/{userid}` | 某用户完整仓库（格式同 `/api/depot/me`） |
 | GET | `/api/admin/zhanbu` | 占卜用户数据（筛选：username、userid、is_zhongjiang） |
 | GET | `/api/admin/guaguale` | 刮刮乐用户数据（筛选：username、userid） |
 | GET | `/api/admin/baoxiang` | 宝箱用户数据（筛选：username、userid、is_zhongjiang） |
 | GET | `/api/admin/lunhui` | 轮回抽奖用户数据（筛选：username、userid、status=进行中\|已抽完） |
 | GET | `/api/admin/goods` | 商品列表（可选 `?keyword=` 按商品名称模糊搜索） |
-| POST | `/api/admin/goods/create` | 新增商品，body `{goodsname, qb, cfdian, zhekou, desc, logo, number}`。`goodsname` 随便起名不受限制，买家购买后就是往仓库加一件同名的道具（`cf2_depot.item = goodsname`）；`logo` 存图片链接（`http(s)://` 或 `/` 开头），`cfdian` 为 100 的整数倍 |
+| POST | `/api/admin/goods/create` | 新增商品，body `{goodsname, qb, cfdian, zhekou, desc, logo, number}`。`goodsname` 随便起名不受限制，买家购买后就是往仓库加一件同名的武器（`cf2_depot.item = goodsname`）；`logo` 存图片链接（`http(s)://` 或 `/` 开头），`cfdian` 为 100 的整数倍 |
 | POST | `/api/admin/goods/update` | 编辑商品，body 同新增再加 `goodsid` |
 | POST | `/api/admin/goods/delete` | 删除商品，body `{goodsid}` |
 | POST | `/api/admin/goods/zhekou` | 改折扣，body `{goodsid, zhekou: 8\|9\|10}` |

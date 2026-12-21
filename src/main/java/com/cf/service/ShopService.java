@@ -71,7 +71,7 @@ public class ShopService {
     /**
      * 购买商品。
      *
-     * <p>整个购买过程在一个数据库事务里完成：扣钱、减库存、发道具、写记录，
+     * <p>整个购买过程在一个数据库事务里完成：扣钱、减库存、发武器、写记录，
      * 任何一步失败全部回滚，不会出现“钱扣了货没到”的情况。</p>
      *
      * @param userid   购买人 ID
@@ -147,7 +147,7 @@ public class ShopService {
         // 6. 库存减 1
         jdbc.update("UPDATE cf2_goods SET number = number - 1 WHERE goodsid = :goodsid", map("goodsid", goodsid));
 
-        // 7. 把道具发到仓库：买的什么商品，仓库里就增加一件同名的道具
+        // 7. 把武器发到仓库：买的什么商品，仓库里就增加一件同名的武器
         userService.addDepotItem(userid, goodsname, 1);
 
         // 8. 写购买记录（后台可查）

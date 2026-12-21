@@ -217,7 +217,7 @@ public class AuthService {
         // 拿到自增主键 userid（新注册用户的 ID）
         int userid = keyHolder.getKey().intValue();
 
-        // 新用户需要同时拥有 4 张“个人数据表”的一行记录（仓库 cf2_depot 是按道具逐行存的，不需要预建）
+        // 新用户需要同时拥有 4 张“个人数据表”的一行记录（仓库 cf2_depot 是按武器逐行存的，不需要预建）
         jdbc.update("INSERT INTO cf2_zhanbu (userid, username) VALUES (:userid, :username)",
                 map("userid", userid, "username", username));
         jdbc.update("INSERT INTO cf2_guaguale (userid, username) VALUES (:userid, :username)",

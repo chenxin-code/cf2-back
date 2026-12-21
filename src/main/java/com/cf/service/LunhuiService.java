@@ -59,9 +59,9 @@ public class LunhuiService {
             {2, 0}, {1, 0}
     };
 
-    /** 武器图片外链（腾讯 CDN）：https://.../serial/<道具ID>.png */
+    /** 武器图片外链（腾讯 CDN）：https://.../serial/<武器ID>.png */
     private static final String SERIAL_CDN = "https://mcdn.gtimg.com/bbcdn/cf/serial/";
-    /** 点券类道具图片外链（腾讯 CDN） */
+    /** 点券类奖品图片外链（腾讯 CDN） */
     private static final String ACT_CDN = "https://game.gtimg.cn/images/actdaoju/cp/a20261113sylyqmcf/";
 
     /** 自选格里的一个候选奖品 */
@@ -90,7 +90,7 @@ public class LunhuiService {
         }
     }
 
-    /** 普通奖池里的一个奖品：name 展示名，depotItem/depotCount 是存入仓库时的道具名与数量 */
+    /** 普通奖池里的一个奖品：name 展示名，depotItem/depotCount 是存入仓库时的名称与数量 */
     private static class Prize {
         final String id;
         final String name;
@@ -452,7 +452,7 @@ public class LunhuiService {
         jdbc.update("UPDATE cf2_lunhui SET yaoshi = yaoshi - :cost, drawn = :drawn, draw_count = draw_count + 1 "
                 + "WHERE userid = :userid", map("cost", cost, "drawn", nextDrawn, "userid", userid));
 
-        // 6. 奖品直接存入游戏仓库（点券类拆成道具名 + 数量，武器存 1 把）
+        // 6. 奖品直接存入游戏仓库（点券类拆成名称 + 数量，武器存 1 把）
         userService.addDepotItem(userid, winner.depotItem, winner.depotCount);
 
         // 7. 写中奖记录：抽中自选格（王者武器 / 传说武器）写入公告（is_gonggao=1），其它不公告
