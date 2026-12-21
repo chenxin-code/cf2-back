@@ -47,6 +47,7 @@ public class AdminDashboardService {
         result.put("zhanbuWinCount", zhanbuWin == null ? 0L : zhanbuWin);        // 占卜中奖总次数
         result.put("guagualeGuakaCount", count("cf2_guaguale_guaka"));            // 刮刮乐刮卡次数
         result.put("baoxiangKaixiangCount", count("cf2_shengcaibaoxiang_kaixiang")); // 宝箱开箱次数
+        result.put("lunhuiChoujiangCount", count("cf2_lunhui_choujiang"));        // 轮回抽奖次数
         // 最近 5 条中奖公告（让首页有点“动态”内容）
         result.put("recentZhanbuGonggao", jdbc.queryForList(
                 "SELECT id, username, fanpai, fanpaitime FROM cf2_zhanbu_fanpai "
@@ -57,6 +58,9 @@ public class AdminDashboardService {
         result.put("recentBaoxiangGonggao", jdbc.queryForList(
                 "SELECT id, username, kaixiang, kaixiangtime FROM cf2_shengcaibaoxiang_kaixiang "
                         + "WHERE is_gonggao = 1 ORDER BY kaixiangtime DESC, id DESC LIMIT 5", map()));
+        result.put("recentLunhuiGonggao", jdbc.queryForList(
+                "SELECT id, username, prize, choujiangtime FROM cf2_lunhui_choujiang "
+                        + "WHERE is_gonggao = 1 ORDER BY choujiangtime DESC, id DESC LIMIT 5", map()));
         return result;
     }
 }
