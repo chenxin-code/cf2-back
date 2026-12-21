@@ -1,6 +1,5 @@
 package com.cf.service;
 
-import com.cf.common.AdminUser;
 import com.cf.common.BadWords;
 import com.cf.common.BizException;
 import com.cf.common.LoginUser;
@@ -47,6 +46,10 @@ public class AuthService {
     /** 上传目录，来自 application.yml */
     @Value("${cf.upload-dir}")
     private String uploadDir;
+
+    /** 后台（站长）登录密码，来自 application.yml */
+    @Value("${cf.admin-password}")
+    private String adminPassword;
 
     // =====================================================================
     // 一、普通用户：登录 / 注销 / 当前登录信息
@@ -398,33 +401,32 @@ public class AuthService {
     }
 
     // =====================================================================
-    // 四、后台管理员：登录 / 注销 / 当前登录信息
+    // 四、后台站长：登录 / 注销 / 当前登录信息
     // =====================================================================
 
-    /** 管理员登录 */
-    public Map<String, Object> adminLogin(String managername, String password, HttpSession session) {
-        if (ParamUtil.isEmpty(managername) || ParamUtil.isEmpty(password)) {
-            throw new BizException("请输入完整的信息!");
+    /**
+     * 后台登录。
+     *
+     * <p>后台只有站长一个人使用，不需要账号，只要输入密码即可；
+     * 密码配置在 application.yml 的 cf.admin-password。</p>
+     */
+    public Map<String, Object> adminLogin(String password, HttpSession session) {
+        // 1. 非空校验
+        if (ParamUtil.isEmpty(password)) {
+            throw new BizException("请输入密码!");
         }
-        if (ParamUtil.isSpaceOnly(managername) || ParamUtil.isSpaceOnly(password)) {
-            throw new BizException("登录信息不能为纯空格!");
+        // 2. 不能全是空格
+        if (ParamUtil.isSpaceOnly(password)) {
+            throw new BizException("密码不能为纯空格!");
+        }
+        // 3. 与配置文件里的密码比对
+        if (!adminPassword.equals(password)) {
+            throw new BizException("密码错误!");
         }
 
-        List<Map<String, Object>> rows = jdbc.queryForList(
-                "SELECT * FROM cf2_manager WHERE managername = :managername",
-                map("managername", managername));
-        if (rows.isEmpty()) {
-            throw new BizException("管理员账号或密码错误!");
-        }
-        Map<String, Object> manager = rows.get(0);
-        // 管理员密码规则：md5(md5(md5(LOGIN_KEY + 明文)))
-        if (!Md5Util.encryptAdminPassword(password).equals(manager.get("password"))) {
-            throw new BizException("管理员账号或密码错误!");
-        }
-
-        session.setAttribute(SessionConst.ADMIN,
-                new AdminUser(ParamUtil.toInt(manager.get("managerid")), String.valueOf(manager.get("managername"))));
-        return adminMe(session);
+        // 4. 登录成功：往 session 里放一个管理员标记（拦截器只判断有没有，不保存具体信息）
+        session.setAttribute(SessionConst.ADMIN, Boolean.TRUE);
+        return adminMe();
     }
 
     /** 管理员注销 */
@@ -432,12 +434,10 @@ public class AuthService {
         session.removeAttribute(SessionConst.ADMIN);
     }
 
-    /** 当前登录管理员的信息 */
-    public Map<String, Object> adminMe(HttpSession session) {
-        AdminUser admin = (AdminUser) session.getAttribute(SessionConst.ADMIN);
+    /** 当前登录的管理员信息（后台只有一个站长，固定显示“站长”） */
+    public Map<String, Object> adminMe() {
         Map<String, Object> result = new LinkedHashMap<String, Object>();
-        result.put("managerid", admin.getManagerid());
-        result.put("managername", admin.getManagername());
+        result.put("name", "站长");
         return result;
     }
 }

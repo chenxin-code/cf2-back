@@ -39,6 +39,8 @@ spring:
 cf:
   # 上传文件的保存目录（相对于启动目录），头像会存到 ./upload/head/ 下
   upload-dir: ./upload
+  # 后台（站长）登录密码：后台只有站长一个人使用，登录时不需要账号，只输入这个密码
+  admin-password: "123456"
 
 # 日志级别：com.cf 包下输出 debug 信息，方便学习时观察 SQL 与流程
 logging:

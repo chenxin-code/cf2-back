@@ -26,9 +26,4 @@ public class SessionUtil {
         LoginUser u = user(session);
         return u == null ? null : u.getUsername();
     }
-
-    /** 取当前登录的管理员对象 */
-    public static AdminUser admin(HttpSession session) {
-        return (AdminUser) session.getAttribute(SessionConst.ADMIN);
-    }
 }

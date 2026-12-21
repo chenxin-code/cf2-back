@@ -26,11 +26,10 @@ public class AdminAuthController {
     @Autowired
     private AuthService authService;
 
-    /** 管理员登录：POST /api/admin/login  { managername, password } */
+    /** 管理员登录：POST /api/admin/login  { password } */
     @PostMapping("/login")
     public Result<Map<String, Object>> login(@RequestBody Map<String, Object> body, HttpSession session) {
         Map<String, Object> admin = authService.adminLogin(
-                ParamUtil.str(body, "managername"),
                 ParamUtil.str(body, "password"),
                 session);
         return Result.ok("登录成功!正在跳转至后台首页......", admin);
@@ -45,7 +44,7 @@ public class AdminAuthController {
 
     /** 当前登录的管理员信息（后台页面刷新后恢复登录状态用）：GET /api/admin/me */
     @GetMapping("/me")
-    public Result<Map<String, Object>> me(HttpSession session) {
-        return Result.ok(authService.adminMe(session));
+    public Result<Map<String, Object>> me() {
+        return Result.ok(authService.adminMe());
     }
 }

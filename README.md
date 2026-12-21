@@ -4,7 +4,7 @@
 只负责提供 JSON 接口，不再输出 HTML 页面；页面全部由前端工程 `D:/web/cf2-front` 负责。
 
 - 技术栈：**Spring Boot 2.7.10 + Java 8 + Spring JDBC（NamedParameterJdbcTemplate）**
-- 数据库：**本机 MySQL 80 的 `cf2` 库（由老库 `cf` 复制而来，18 张老表统一 `cf2_` 前缀；其中 `cf2_depot` 重新设计为游戏仓库表（userid + item + count，一个用户的一种武器占一行，不再固定 43 个武器列），`cf2_goods` 去掉了 `depot_name` 列（商品名称不再受仓库限制，购买后按商品名称原样发到仓库），`cf2_user` 新增 `cfdian` 列存当前 CF点，`cf2_goods.logo` 加宽为 varchar(500) 存图片链接；另新增 4 张表：`cf2_cdkey` 存 CDKEY 生成与兑换记录，`cf2_lunhui`、`cf2_lunhui_goumai`、`cf2_lunhui_choujiang` 存轮回抽奖的用户数据、购买记录和中奖记录）**
+- 数据库：**本机 MySQL 80 的 `cf2` 库（由老库 `cf` 复制而来，老表统一 `cf2_` 前缀，其中原老库的管理员表已删除（后台只有站长一人，登录密码改在 `application.yml` 的 `cf.admin-password` 配置）；`cf2_depot` 重新设计为游戏仓库表（userid + item + count，一个用户的一种武器占一行，不再固定 43 个武器列），`cf2_goods` 去掉了 `depot_name` 列（商品名称不再受仓库限制，购买后按商品名称原样发到仓库），`cf2_user` 新增 `cfdian` 列存当前 CF点，`cf2_goods.logo` 加宽为 varchar(500) 存图片链接；另新增 4 张表：`cf2_cdkey` 存 CDKEY 生成与兑换记录，`cf2_lunhui`、`cf2_lunhui_goumai`、`cf2_lunhui_choujiang` 存轮回抽奖的用户数据、购买记录和中奖记录）**
 - 端口：**8081**（老 PHP 项目用的是 8080，两个可以同时开，互不影响）
 - 代码里写了大量中文注释，适合 Java 萌新边看边学
 
@@ -15,9 +15,9 @@
 ```
 cf2-back/
 ├─ pom.xml                         Maven 工程描述（相当于前端的 package.json）
-├─ cf2.sql                         数据库结构与初始数据（公告 / 管理员，商品表为空，不含测试账号数据）
+├─ cf2.sql                         数据库结构与初始数据（公告种子数据，商品表为空，不含测试账号数据）
 ├─ src/main/resources/
-│   └─ application.yml             配置文件：端口、数据库账号密码、上传目录等
+│   └─ application.yml             配置文件：端口、数据库账号密码、上传目录、后台登录密码等
 └─ src/main/java/com/cf/
    ├─ Cf2BackApplication.java      Spring Boot 启动类（main 方法在这里）
    ├─ common/                      通用工具类
@@ -33,7 +33,6 @@ cf2-back/
    │   ├─ BadWords.java            聊天敏感词过滤 + 敏感词库
    │   ├─ SessionConst.java        Session 里用到的 key 常量
    │   ├─ LoginUser.java           登录用户信息（存 Session）
-   │   ├─ AdminUser.java           登录管理员信息（存 Session）
    │   └─ SessionUtil.java         从 Session 取当前登录用户的工具
    ├─ config/
    │   ├─ AuthInterceptor.java     登录拦截器（未登录统一返回 code=401）
@@ -79,7 +78,7 @@ cf2-back/
 
 1. **本机 MySQL 80 已启动**（Windows 服务名 `MySQL80`），账号 `root`、空密码，库名 `cf2`（由老库 `cf` 复制并改为 `cf2_` 表名前缀）。
    - 数据库连接配置在 `src/main/resources/application.yml` 的 `spring.datasource` 下面，账号密码不一样就改那里。
-   - 还没有 `cf2` 库（比如换了一台电脑）时，导入根目录的 `cf2.sql` 即可一键建库：22 张表（18 张老表 + `cf2_cdkey` + 轮回抽奖 3 张表 `cf2_lunhui` / `cf2_lunhui_goumai` / `cf2_lunhui_choujiang`）+ 公告 / 管理员种子数据（商品表 `cf2_goods` 初始为空，由后台「商品信息」页添加），不含普通测试账号数据。
+   - 还没有 `cf2` 库（比如换了一台电脑）时，导入根目录的 `cf2.sql` 即可一键建库：21 张表（17 张老表 + `cf2_cdkey` + 轮回抽奖 3 张表 `cf2_lunhui` / `cf2_lunhui_goumai` / `cf2_lunhui_choujiang`）+ 公告种子数据（商品表 `cf2_goods` 初始为空，由后台「商品信息」页添加），不含普通测试账号数据。
      ```bash
      cd D:/web/cf2-back
      "C:/Program Files/MySQL/MySQL Server 8.0/bin/mysql.exe" -u root --default-character-set=utf8mb3 < cf2.sql
@@ -151,14 +150,14 @@ Cookie 有效期 7 天（`application.yml` 的 `server.servlet.session` 里配�
 但 Session 是存在后端内存里的，**重启后端服务后所有登录都会失效**，需要重新登录。
 Session 里：
 - `ok` → 普通用户（`LoginUser`，含 userid、username）
-- `yes` → 管理员（`AdminUser`，含 managerid、managername）
+- `yes` → 后台站长（只有站长一个人，登录成功后固定存一个 `true` 作为标记）
 - 每次请求用户接口时都会重新查 `cf2_user.loginroot`，管理员把用户设为“禁止登录”后该用户会立刻被踢下线。
 
-**密码规则**（与老库一致，不能改）：
-- 普通用户：`md5(明文 + "ls1gyhzc45g4")`
-- 管理员：`md5(md5(md5("ls1gyhzc45g4" + 明文)))`
+**密码规则**：
+- 普通用户：`md5(明文 + "ls1gyhzc45g4")`（与老库一致，不能改）
+- 后台站长：不需要账号，登录时只输入密码；密码配置在 `application.yml` 的 `cf.admin-password`（默认 `123456`）
 
-本地库里的测试账号：普通用户 `南部老6 / 123456`（本机数据，未包含在 `cf2.sql` 里）；管理员 `cx / 123456`（`cf2.sql` 已包含，仅本地测试用）。
+本地库里的测试账号：普通用户 `南部老6 / 123456`（本机数据，未包含在 `cf2.sql` 里）；后台站长登录密码 `123456`（在 `application.yml` 的 `cf.admin-password` 配置，登录页不需要账号）。
 
 ---
 
@@ -256,9 +255,9 @@ Session 里：
 
 | 方法 | 路径 | 说明 |
 |---|---|---|
-| POST | `/api/admin/login` | 管理员登录，body `{managername, password}` |
+| POST | `/api/admin/login` | 后台站长登录（只需密码），body `{password}` |
 | POST | `/api/admin/logout` | 管理员注销 |
-| GET | `/api/admin/me` | 当前登录管理员 |
+| GET | `/api/admin/me` | 当前登录站长（固定返回 `{name: "站长"}`） |
 | GET | `/api/admin/dashboard` | 后台首页统计 |
 | GET | `/api/admin/users` | 用户列表（筛选：username、userid、loginroot、dianzanroot、chatroot、registertime1、registertime2、page） |
 | POST | `/api/admin/users/toggle` | 切权限开关，body `{userid, field: "loginroot"\|"dianzanroot"\|"chatroot"}` |
