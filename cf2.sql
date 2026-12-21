@@ -258,6 +258,7 @@ CREATE TABLE `cf2_lunhui_choujiang` (
   `prize` varchar(50) NOT NULL COMMENT '抽中的奖品名称',
   `cost` int NOT NULL COMMENT '本抽消耗钥匙数量',
   `choujiangtime` int NOT NULL COMMENT '抽奖时间戳',
+  `is_gonggao` tinyint NOT NULL DEFAULT '0' COMMENT '抽奖结果是否公告(默认普通奖品为0不公告,抽中王者武器或传说武器为1要公告)',
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3 COMMENT='轮回抽奖中奖记录表';
 /*!40101 SET character_set_client = @saved_cs_client */;

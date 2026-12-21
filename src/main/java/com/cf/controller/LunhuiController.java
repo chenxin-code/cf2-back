@@ -14,6 +14,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import javax.servlet.http.HttpSession;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -79,5 +80,11 @@ public class LunhuiController {
     public Result<PageResult> choujiangRecords(@RequestParam(value = "page", required = false) Integer page,
                                                HttpSession session) {
         return Result.ok(lunhuiService.choujiangRecords(SessionUtil.userId(session), page));
+    }
+
+    /** 全站中奖公告：GET /api/lunhui/gonggao */
+    @GetMapping("/gonggao")
+    public Result<List<Map<String, Object>>> gonggao() {
+        return Result.ok(lunhuiService.gonggao());
     }
 }

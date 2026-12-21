@@ -254,12 +254,13 @@ public class AdminRecordService {
 
     /**
      * 13. 轮回抽奖中奖记录（cf2_lunhui_choujiang）
-     * 筛选：id、username、userid、prize(模糊)、choujiangtime1/2
+     * 筛选：id、username、userid、prize(模糊)、choujiangtime1/2、is_gonggao(全部|公告|不公告)
      */
     public Map<String, Object> lunhuiChoujiang(Map<String, String> params) {
         SqlWhere where = base(new SqlWhere(), params)
                 .like("prize", ParamUtil.q(params, "prize"))
                 .dayRange("choujiangtime", ParamUtil.q(params, "choujiangtime1"), ParamUtil.q(params, "choujiangtime2"));
+        gonggao(where, ParamUtil.q(params, "is_gonggao"));
         return page("cf2_lunhui_choujiang", where, " ORDER BY choujiangtime DESC, userid ASC, id DESC", params);
     }
 }

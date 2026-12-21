@@ -65,7 +65,7 @@ cf2-back/
        ├─ ZhanbuService.java       占卜：买球、翻牌（中奖发仓库/CF点）
        ├─ GuagualeService.java     刮刮乐：充值、刮卡、积分兑换
        ├─ BaoxiangService.java     生财宝箱：买钥匙、开箱
-       ├─ LunhuiService.java      轮回抽奖：买钥匙、自选武器、按权重抽奖（奖品直存仓库）、开启新一轮
+       ├─ LunhuiService.java      轮回抽奖：买钥匙、自选武器、按权重抽奖（奖品直存仓库）、开启新一轮、中奖公告
        ├─ CdkeyService.java        CDKEY：后台生成（并发站长聊天室）、前台凭码兑换 QB
        ├─ AdminUserService.java    后台用户/仓库/活动数据查询、权限开关
        ├─ AdminGoodsService.java   后台商品增删改查、折扣、进货
@@ -242,10 +242,11 @@ Session 里：
 | GET | `/api/lunhui` | 页面数据（棋盘 12 格 `cells`、钥匙 `yaoshi`、累计消费 `spend`、本轮已抽 `drawCount`、每抽消耗 `costLadder`、我的 QB/CF点、公告） |
 | POST | `/api/lunhui/buy` | 买钥匙，body `{qb: 10\|100}`（10QB=1 把，100QB=11 把）；记录写入 `cf2_lunhui_goumai` |
 | POST | `/api/lunhui/pick` | 自选格选武器，body `{slot: 1\|2, pickId}`（1=王者武器、2=传说武器；该格已抽中后不能更换） |
-| POST | `/api/lunhui/draw` | 抽奖：两个自选格都选好才能抽；每抽消耗钥匙 1、2、3、5、8、13、21、34、55、89、144、233 把（递增）；后端按剩余奖池权重随机，抽中即出池；奖品直接存入 `cf2_depot`，消耗记入 `cf2_lunhui_choujiang`；返回最新页面数据 + `winner`、`cost`、`finished` |
+| POST | `/api/lunhui/draw` | 抽奖：两个自选格都选好才能抽；每抽消耗钥匙 1、2、3、5、8、13、21、34、55、89、144、233 把（递增）；后端按剩余奖池权重随机，抽中即出池；奖品直接存入 `cf2_depot`，消耗记入 `cf2_lunhui_choujiang`（抽中王者武器或传说武器时 `is_gonggao=1` 写入中奖公告）；返回最新页面数据 + `winner`、`cost`、`gonggao`、`finished` |
 | POST | `/api/lunhui/reset` | 12 格全部抽完后开启新一轮（清空本轮已抽记录和两个自选格，钥匙和仓库保留） |
 | GET | `/api/lunhui/records/goumai?page=` | 我的购买钥匙记录 |
 | GET | `/api/lunhui/records/choujiang?page=` | 我的中奖记录 |
+| GET | `/api/lunhui/gonggao` | 轮回中奖公告（`is_gonggao=1` 的中奖记录，即抽中王者武器 / 传说武器，带中奖人头像） |
 
 ### 8. CDKEY 兑换 `/api/cdkey`（需要登录）
 
@@ -285,7 +286,7 @@ Session 里：
 | GET | `/api/admin/records/baoxiangGoumai` | 买钥匙记录（goumai、goumaitime1/2、id、username、userid、page） |
 | GET | `/api/admin/records/baoxiangKaixiang` | 开箱记录（kaixiang、kaixiangtime1/2、is_gonggao、id、username、userid、page） |
 | GET | `/api/admin/records/lunhuiGoumai` | 轮回抽奖购买记录（goumai、goumaitime1/2、id、username、userid、page） |
-| GET | `/api/admin/records/lunhuiChoujiang` | 轮回抽奖中奖记录（prize、choujiangtime1/2、id、username、userid、page） |
+| GET | `/api/admin/records/lunhuiChoujiang` | 轮回抽奖中奖记录（prize、choujiangtime1/2、is_gonggao、id、username、userid、page） |
 | GET | `/api/admin/records/dianzan` | 点赞记录（dianzan、dianzantime1/2、id、username、userid、page） |
 | POST | `/api/admin/cdkey/generate` | 生成 CDKEY，body `{qb}`（100~1000，100 的整数倍）。生成后自动以站长身份发到聊天室；返回 `{id, cdkey, qb, generatetime}` |
 | GET | `/api/admin/records/cdkeyGenerate` | CDKEY 生成记录（cdkey、qb、status=未兑换/已兑换、username、userid、generatetime1/2、id、page） |

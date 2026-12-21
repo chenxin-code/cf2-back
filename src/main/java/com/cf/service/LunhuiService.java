@@ -21,7 +21,7 @@ import java.util.concurrent.ThreadLocalRandom;
 import static com.cf.common.ParamUtil.map;
 
 /**
- * 轮回抽奖活动业务：买钥匙、自选武器、抽奖、开启新一轮、购买记录、中奖记录。
+ * 轮回抽奖活动业务：买钥匙、自选武器、抽奖、开启新一轮、购买记录、中奖记录、中奖公告。
  *
  * <p>玩法照搬 build-react 的 /demo/cf-samsara 演示页，现在改成服务端抽奖并持久化每个用户的数据：</p>
  * <ul>
@@ -30,6 +30,7 @@ import static com.cf.common.ParamUtil.map;
  *   <li>每抽消耗钥匙按斐波那契递增：1、2、3、5、8、13、21、34、55、89、144、233 把（全清共 608 把）</li>
  *   <li>钥匙只能花 QB 购买：10QB 买 1 把，100QB 买 11 把（多送 1 把）</li>
  *   <li>抽中的奖品直接存入游戏仓库（cf2_depot）</li>
+ *   <li>抽中两个自选格（王者武器 / 传说武器）时写入全站中奖公告（is_gonggao=1）</li>
  * </ul>
  */
 @Service
@@ -454,11 +455,12 @@ public class LunhuiService {
         // 6. 奖品直接存入游戏仓库（点券类拆成道具名 + 数量，武器存 1 把）
         userService.addDepotItem(userid, winner.depotItem, winner.depotCount);
 
-        // 7. 写中奖记录
-        jdbc.update("INSERT INTO cf2_lunhui_choujiang (userid, username, prize, cost, choujiangtime) "
-                        + "VALUES (:userid, :username, :prize, :cost, :choujiangtime)",
+        // 7. 写中奖记录：抽中自选格（王者武器 / 传说武器）写入公告（is_gonggao=1），其它不公告
+        boolean gonggao = winner.selectable;
+        jdbc.update("INSERT INTO cf2_lunhui_choujiang (userid, username, prize, cost, choujiangtime, is_gonggao) "
+                        + "VALUES (:userid, :username, :prize, :cost, :choujiangtime, :isGonggao)",
                 map("userid", userid, "username", username, "prize", winner.name,
-                        "cost", cost, "choujiangtime", TimeUtil.now()));
+                        "cost", cost, "choujiangtime", TimeUtil.now(), "isGonggao", gonggao ? 1 : 0));
 
         // 8. 返回最新数据 + 本抽结果
         Map<String, Object> result = buildView(userid, getLunhui(userid, false));
@@ -468,6 +470,7 @@ public class LunhuiService {
         winnerVo.put("image", winner.image == null ? "" : winner.image);
         result.put("winner", winnerVo);
         result.put("cost", cost);
+        result.put("gonggao", gonggao);
         result.put("finished", drawnSet.size() + 1 >= TOTAL);
         return result;
     }
@@ -503,5 +506,13 @@ public class LunhuiService {
                 "SELECT COUNT(*) FROM cf2_lunhui_choujiang" + where,
                 " ORDER BY choujiangtime DESC, id DESC",
                 map("userid", userid), page, 10);
+    }
+
+    /** 全站中奖公告（is_gonggao=1 的中奖记录，即抽中王者武器 / 传说武器，按时间倒序） */
+    public List<Map<String, Object>> gonggao() {
+        return jdbc.queryForList(
+                "SELECT c.id, c.userid, c.username, c.prize, c.cost, c.choujiangtime, c.is_gonggao, u.head "
+                        + "FROM cf2_lunhui_choujiang c LEFT JOIN cf2_user u ON c.userid = u.userid "
+                        + "WHERE c.is_gonggao = 1 ORDER BY c.choujiangtime DESC, c.id DESC", map());
     }
 }
