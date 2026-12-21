@@ -3,7 +3,6 @@ package com.cf.controller;
 import com.cf.common.ParamUtil;
 import com.cf.common.Result;
 import com.cf.service.AuthService;
-import com.cf.service.CaptchaService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -13,13 +12,11 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
-import javax.servlet.http.HttpServletResponse;
 import javax.servlet.http.HttpSession;
-import java.io.IOException;
 import java.util.Map;
 
 /**
- * 账号接口：验证码、注册、登录、注销、改密、头像。
+ * 账号接口：注册、登录、注销、改密、头像。
  *
  * <p>@RestController = @Controller + @ResponseBody，
  * 方法返回的对象会自动被转成 JSON 写回给前端。</p>
@@ -35,25 +32,12 @@ public class AuthController {
     @Autowired
     private AuthService authService;
 
-    @Autowired
-    private CaptchaService captchaService;
-
-    /**
-     * 获取图形验证码图片（公开接口，不需要登录）。
-     * 前端这样用：&lt;img src="/api/captcha?t=时间戳" /&gt;
-     */
-    @GetMapping("/captcha")
-    public void captcha(HttpSession session, HttpServletResponse response) throws IOException {
-        captchaService.writeCaptcha(session, response);
-    }
-
-    /** 用户登录：POST /api/auth/login  { username, password, yzm } */
+    /** 用户登录：POST /api/auth/login  { username, password } */
     @PostMapping("/auth/login")
     public Result<Map<String, Object>> login(@RequestBody Map<String, Object> body, HttpSession session) {
         Map<String, Object> user = authService.login(
                 ParamUtil.str(body, "username"),
                 ParamUtil.str(body, "password"),
-                ParamUtil.str(body, "yzm"),
                 session);
         return Result.ok("登录成功!正在跳转至首页......", user);
     }
@@ -71,15 +55,13 @@ public class AuthController {
         return Result.ok(authService.me(session));
     }
 
-    /** 用户注册：POST /api/auth/register  { username, password1, password2, yzm } */
+    /** 用户注册：POST /api/auth/register  { username, password1, password2 } */
     @PostMapping("/auth/register")
-    public Result<Object> register(@RequestBody Map<String, Object> body, HttpSession session) {
+    public Result<Object> register(@RequestBody Map<String, Object> body) {
         String message = authService.register(
                 ParamUtil.str(body, "username"),
                 ParamUtil.str(body, "password1"),
-                ParamUtil.str(body, "password2"),
-                ParamUtil.str(body, "yzm"),
-                session);
+                ParamUtil.str(body, "password2"));
         return Result.msg(message);
     }
 
@@ -89,14 +71,13 @@ public class AuthController {
         return Result.ok(authService.checkUsername(username));
     }
 
-    /** 修改密码：POST /api/auth/updatePassword  { password0, password1, password2, yzm } */
+    /** 修改密码：POST /api/auth/updatePassword  { password0, password1, password2 } */
     @PostMapping("/auth/updatePassword")
     public Result<Object> updatePassword(@RequestBody Map<String, Object> body, HttpSession session) {
         String message = authService.updatePassword(
                 ParamUtil.str(body, "password0"),
                 ParamUtil.str(body, "password1"),
                 ParamUtil.str(body, "password2"),
-                ParamUtil.str(body, "yzm"),
                 session);
         return Result.msg(message);
     }

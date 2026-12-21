@@ -12,7 +12,6 @@ import org.springframework.jdbc.support.KeyHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import javax.servlet.http.HttpSession;
 import java.security.SecureRandom;
 import java.util.Arrays;
 import java.util.LinkedHashMap;
@@ -28,7 +27,7 @@ import static com.cf.common.ParamUtil.map;
  * <ol>
  *   <li>面额只能选 100~1000QB（100 的整数倍）</li>
  *   <li>生成后自动以“站长”身份把 CDKEY 发到聊天室（调用 ChatService.sendAdminMessage）</li>
- *   <li>兑换时要校验图形验证码；一枚 CDKEY 只能兑换一次（先到先得）</li>
+ *   <li>一枚 CDKEY 只能兑换一次（先到先得）</li>
  *   <li>兑换成功后 QB 立即到账，并自动以“站长”身份在聊天室通知兑换结果</li>
  * </ol>
  *
@@ -49,9 +48,6 @@ public class CdkeyService {
 
     @Autowired
     private NamedParameterJdbcTemplate jdbc;
-
-    @Autowired
-    private AuthService authService;
 
     @Autowired
     private ChatService chatService;
@@ -110,27 +106,20 @@ public class CdkeyService {
      * @param userid    当前登录用户 ID（从 Session 里取）
      * @param username  当前登录用户名（从 Session 里取）
      * @param cdkeyInput 用户输入的 CDKEY（大小写、有没有横线都行）
-     * @param yzm       用户输入的图形验证码
      * @return { cdkey, qb, myQb, leijiQb, redeemtime }
      */
     @Transactional
-    public Map<String, Object> redeem(Integer userid, String username, String cdkeyInput, String yzm,
-                                      HttpSession session) {
+    public Map<String, Object> redeem(Integer userid, String username, String cdkeyInput) {
         // 1. 非空校验
         if (ParamUtil.isEmpty(cdkeyInput)) {
             throw new BizException("请输入CDKEY!");
         }
-        if (ParamUtil.isEmpty(yzm)) {
-            throw new BizException("请输入验证码!");
-        }
-        // 2. 校验验证码（一次性：不管对错都会作废，防止拿同一张验证码暴力试 CDKEY）
-        authService.checkCaptcha(session, yzm, "验证码错误!");
-        // 3. 把输入统一成标准格式（大写 + 每 4 位一个横线），格式不对直接提示
+        // 2. 把输入统一成标准格式（大写 + 每 4 位一个横线），格式不对直接提示
         String cdkey = normalizeKey(cdkeyInput);
         if (cdkey == null) {
             throw new BizException("CDKEY格式不正确!");
         }
-        // 4. 查出这条 CDKEY 并锁住（FOR UPDATE）：如果两个人同时兑换同一枚，
+        // 3. 查出这条 CDKEY 并锁住（FOR UPDATE）：如果两个人同时兑换同一枚，
         //    后到的事务会等前一个提交后再往下走，从而读到“已兑换”，保证只能兑换一次
         List<Map<String, Object>> rows = jdbc.queryForList(
                 "SELECT id, cdkey, qb, userid FROM cf2_cdkey WHERE cdkey = :cdkey FOR UPDATE",
@@ -146,7 +135,7 @@ public class CdkeyService {
         int qb = ParamUtil.toInt(row.get("qb"));
         int now = TimeUtil.now();
 
-        // 5. 标记为已兑换（WHERE 里再带一次 userid IS NULL 双重保险；受影响行数不是 1 说明被别人抢先了）
+        // 4. 标记为已兑换（WHERE 里再带一次 userid IS NULL 双重保险；受影响行数不是 1 说明被别人抢先了）
         int updated = jdbc.update(
                 "UPDATE cf2_cdkey SET userid = :userid, username = :username, redeemtime = :redeemtime "
                         + "WHERE id = :id AND userid IS NULL",
@@ -155,7 +144,7 @@ public class CdkeyService {
             throw new BizException("手慢了！这枚CDKEY已经被兑换过了!");
         }
 
-        // 6. 给用户加 QB，同时计入“累计获得QB”
+        // 5. 给用户加 QB，同时计入“累计获得QB”
         jdbc.update("UPDATE cf2_user SET qb = qb + :qb, leijihuode_qb = leijihuode_qb + :qb WHERE userid = :userid",
                 map("qb", qb, "userid", userid));
         Integer myQb = jdbc.queryForObject("SELECT qb FROM cf2_user WHERE userid = :userid",
@@ -163,7 +152,7 @@ public class CdkeyService {
         Integer leijiQb = jdbc.queryForObject("SELECT leijihuode_qb FROM cf2_user WHERE userid = :userid",
                 map("userid", userid), Integer.class);
 
-        // 7. 以站长身份在聊天室通知兑换结果（同样在本事务里：通知失败则兑换整体回滚）
+        // 6. 以站长身份在聊天室通知兑换结果（同样在本事务里：通知失败则兑换整体回滚）
         chatService.sendAdminMessage("【CDKEY兑换】玩家「" + username + "」成功兑换 " + qb + "QB CDKEY，QB已到账！");
 
         Map<String, Object> result = new LinkedHashMap<String, Object>();

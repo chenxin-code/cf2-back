@@ -23,15 +23,13 @@ public class CdkeyController {
     @Autowired
     private CdkeyService cdkeyService;
 
-    /** 凭 CDKEY 兑换 QB：POST /api/cdkey/redeem  { cdkey, yzm } */
+    /** 凭 CDKEY 兑换 QB：POST /api/cdkey/redeem  { cdkey } */
     @PostMapping("/redeem")
     public Result<Map<String, Object>> redeem(@RequestBody Map<String, Object> body, HttpSession session) {
         Map<String, Object> data = cdkeyService.redeem(
                 SessionUtil.userId(session),
                 SessionUtil.username(session),
-                ParamUtil.str(body, "cdkey"),
-                ParamUtil.str(body, "yzm"),
-                session);
+                ParamUtil.str(body, "cdkey"));
         return Result.ok("兑换成功！获得" + data.get("qb") + "QB", data);
     }
 }

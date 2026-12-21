@@ -17,9 +17,6 @@ public class SessionConst {
     /** 后台管理员登录后，在 session 里的属性名（沿用老项目的名字 yes） */
     public static final String ADMIN = "yes";
 
-    /** 图形验证码答案（存的是用户输入数字的 MD5）的属性名 */
-    public static final String CAPTCHA = "verify";
-
     private SessionConst() {
     }
 }

@@ -33,7 +33,7 @@ import java.util.Map;
 import static com.cf.common.ParamUtil.map;
 
 /**
- * 账号相关的业务逻辑：验证码校验、用户登录/注册/改密/头像、管理员登录。
+ * 账号相关的业务逻辑：用户登录/注册/改密/头像、管理员登录。
  *
  * <p>Controller 只负责“接请求、调这里的方法、返回结果”，
  * 真正的规则判断和数据库读写都写在 Service 里。</p>
@@ -49,27 +49,7 @@ public class AuthService {
     private String uploadDir;
 
     // =====================================================================
-    // 一、验证码
-    // =====================================================================
-
-    /**
-     * 校验用户输入的验证码是否正确（一次性使用：无论对错都会把答案从 session 删掉）。
-     *
-     * @param session    当前会话
-     * @param yzm        用户输入的验证码
-     * @param failMessage 校验失败时要抛出的提示语（各接口统一为 "验证码错误!"）
-     */
-    public void checkCaptcha(HttpSession session, String yzm, String failMessage) {
-        Object expected = session.getAttribute(SessionConst.CAPTCHA);
-        // 删除已用过的验证码，防止同一张验证码被重复使用（暴力试密码）
-        session.removeAttribute(SessionConst.CAPTCHA);
-        if (expected == null || yzm == null || !expected.equals(Md5Util.md5(yzm))) {
-            throw new BizException(failMessage);
-        }
-    }
-
-    // =====================================================================
-    // 二、普通用户：登录 / 注销 / 当前登录信息
+    // 一、普通用户：登录 / 注销 / 当前登录信息
     // =====================================================================
 
     /**
@@ -77,22 +57,20 @@ public class AuthService {
      *
      * @return 登录成功的用户信息（userid、username、head、qb 等）
      */
-    public Map<String, Object> login(String username, String password, String yzm, HttpSession session) {
+    public Map<String, Object> login(String username, String password, HttpSession session) {
         // 1. 非空校验（保留了老项目对输入 "0" 的特殊处理）
-        if (ParamUtil.isEmpty(username) || ParamUtil.isEmpty(password) || ParamUtil.isEmpty(yzm)) {
-            if ("0".equals(username) || "0".equals(password) || "0".equals(yzm)) {
+        if (ParamUtil.isEmpty(username) || ParamUtil.isEmpty(password)) {
+            if ("0".equals(username) || "0".equals(password)) {
                 throw new BizException("非法输入！");
             }
             throw new BizException("请输入完整的信息!");
         }
         // 2. 不能全是空格
-        if (ParamUtil.isSpaceOnly(username) || ParamUtil.isSpaceOnly(password) || ParamUtil.isSpaceOnly(yzm)) {
+        if (ParamUtil.isSpaceOnly(username) || ParamUtil.isSpaceOnly(password)) {
             throw new BizException("登录信息不能为纯空格!");
         }
-        // 3. 校验验证码
-        checkCaptcha(session, yzm, "验证码错误!");
 
-        // 4. 按用户名查用户
+        // 3. 按用户名查用户
         List<Map<String, Object>> users = jdbc.queryForList(
                 "SELECT * FROM cf2_user WHERE username = :username",
                 map("username", username));
@@ -101,19 +79,19 @@ public class AuthService {
         }
         Map<String, Object> user = users.get(0);
 
-        // 5. 比较密码密文：md5(输入的明文 + LOGIN_KEY) 与数据库里存的是否一致
+        // 4. 比较密码密文：md5(输入的明文 + LOGIN_KEY) 与数据库里存的是否一致
         String encrypted = Md5Util.encryptUserPassword(password);
         if (!encrypted.equals(user.get("password"))) {
             throw new BizException("用户名或密码错误!");
         }
 
-        // 6. 检查是否被后台管理员禁止登录（loginroot：1 允许，0 禁止）
+        // 5. 检查是否被后台管理员禁止登录（loginroot：1 允许，0 禁止）
         Integer loginroot = ParamUtil.toInt(user.get("loginroot"));
         if (loginroot == null || loginroot != 1) {
             throw new BizException("对不起 该用户已被后台管理员设置为禁止登录");
         }
 
-        // 7. 登录成功：把用户 ID 和用户名放进 session
+        // 6. 登录成功：把用户 ID 和用户名放进 session
         LoginUser loginUser = new LoginUser(ParamUtil.toInt(user.get("userid")), String.valueOf(user.get("username")));
         session.setAttribute(SessionConst.USER, loginUser);
 
@@ -151,31 +129,25 @@ public class AuthService {
      * @return 成功提示语
      */
     @Transactional
-    public String register(String username, String password1, String password2,
-                           String yzm, HttpSession session) {
+    public String register(String username, String password1, String password2) {
         // 1. 非空校验（输入 "0" 时给出和具体字段对应的老提示）
         if (ParamUtil.isEmpty(username) || ParamUtil.isEmpty(password1)
-                || ParamUtil.isEmpty(password2) || ParamUtil.isEmpty(yzm)) {
+                || ParamUtil.isEmpty(password2)) {
             if ("0".equals(username)) {
                 throw new BizException("用户名长度违规！");
             }
             if ("0".equals(password1) || "0".equals(password2)) {
                 throw new BizException("密码长度不能低于6位");
             }
-            if ("0".equals(yzm)) {
-                throw new BizException("验证码错误!");
-            }
             throw new BizException("注册信息无效 请重试");
         }
         // 2. 纯空格校验
         if (ParamUtil.isSpaceOnly(username) || ParamUtil.isSpaceOnly(password1)
-                || ParamUtil.isSpaceOnly(password2) || ParamUtil.isSpaceOnly(yzm)) {
+                || ParamUtil.isSpaceOnly(password2)) {
             throw new BizException("注册信息不能为纯空格!");
         }
-        // 3. 验证码
-        checkCaptcha(session, yzm, "验证码错误!");
 
-        // 4. 长度校验
+        // 3. 长度校验
         if (password1.length() > 16 || password2.length() > 16) {
             throw new BizException("密码长度不能超过16位");
         }
@@ -185,23 +157,23 @@ public class AuthService {
         if (username.length() > 40 || username.length() < 2) {
             throw new BizException("用户名长度违规！");
         }
-        // 5. 用户名敏感词校验
+        // 4. 用户名敏感词校验
         if (BadWords.containsUsernameBadWord(username)) {
             throw new BizException("用户名包含非法字符！");
         }
-        // 6. 用户名是否已被注册
+        // 5. 用户名是否已被注册
         Long count = jdbc.queryForObject(
                 "SELECT COUNT(*) FROM cf2_user WHERE username = :username",
                 map("username", username), Long.class);
         if (count != null && count > 0) {
             throw new BizException("用户名已经存在!");
         }
-        // 7. 两次密码是否一致
+        // 6. 两次密码是否一致
         if (!password1.equals(password2)) {
             throw new BizException("密码不一致 请重试");
         }
 
-        // 8. 写入数据库（方法上有 @Transactional，下面任何一步失败都会整体回滚）
+        // 7. 写入数据库（方法上有 @Transactional，下面任何一步失败都会整体回滚）
         String encrypted = Md5Util.encryptUserPassword(password1);
         KeyHolder keyHolder = new GeneratedKeyHolder();
         // 带“自增主键回填”的插入要用 SqlParameterSource 传参
@@ -273,21 +245,19 @@ public class AuthService {
      */
     @Transactional
     public String updatePassword(String password0, String password1, String password2,
-                                 String yzm, HttpSession session) {
+                                 HttpSession session) {
         // 1. 非空校验
         if (ParamUtil.isEmpty(password0) || ParamUtil.isEmpty(password1)
-                || ParamUtil.isEmpty(password2) || ParamUtil.isEmpty(yzm)) {
+                || ParamUtil.isEmpty(password2)) {
             throw new BizException("信息无效 请重试");
         }
         // 2. 纯空格校验
         if (ParamUtil.isSpaceOnly(password0) || ParamUtil.isSpaceOnly(password1)
-                || ParamUtil.isSpaceOnly(password2) || ParamUtil.isSpaceOnly(yzm)) {
+                || ParamUtil.isSpaceOnly(password2)) {
             throw new BizException("输入的信息不能为纯空格!");
         }
-        // 3. 验证码
-        checkCaptcha(session, yzm, "验证码错误!");
 
-        // 4. 新密码长度校验
+        // 3. 新密码长度校验
         if (password1.length() > 16 || password2.length() > 16) {
             throw new BizException("新密码长度不能超过16位");
         }
@@ -296,7 +266,7 @@ public class AuthService {
         }
 
         LoginUser loginUser = (LoginUser) session.getAttribute(SessionConst.USER);
-        // 5. 当前密码是否正确
+        // 4. 当前密码是否正确
         List<Map<String, Object>> users = jdbc.queryForList(
                 "SELECT password FROM cf2_user WHERE userid = :userid",
                 map("userid", loginUser.getUserid()));
@@ -304,28 +274,28 @@ public class AuthService {
                 || !Md5Util.encryptUserPassword(password0).equals(users.get(0).get("password"))) {
             throw new BizException("当前密码错误!");
         }
-        // 6. 两次新密码是否一致
+        // 5. 两次新密码是否一致
         if (!password1.equals(password2)) {
             throw new BizException("新密码不一致 请重试");
         }
-        // 7. 新密码不能和原密码相同
+        // 6. 新密码不能和原密码相同
         if (password1.equals(password0)) {
             throw new BizException("新密码不能与原密码一致!");
         }
 
-        // 8. 更新 password（密文）和 showpassword（明文，老表有这一列）
+        // 7. 更新 password（密文）和 showpassword（明文，老表有这一列）
         jdbc.update("UPDATE cf2_user SET password = :password, showpassword = :showpassword WHERE userid = :userid",
                 map("password", Md5Util.encryptUserPassword(password1),
                         "showpassword", password2,
                         "userid", loginUser.getUserid()));
 
-        // 9. 改密成功：注销当前登录状态
+        // 8. 改密成功：注销当前登录状态
         session.removeAttribute(SessionConst.USER);
         return "恭喜你! 修改密码成功 系统将自动注销该用户 请重新登录!";
     }
 
     // =====================================================================
-    // 四、普通用户：上传头像
+    // 三、普通用户：上传头像
     // =====================================================================
 
     /**
@@ -428,18 +398,17 @@ public class AuthService {
     }
 
     // =====================================================================
-    // 五、后台管理员：登录 / 注销 / 当前登录信息
+    // 四、后台管理员：登录 / 注销 / 当前登录信息
     // =====================================================================
 
     /** 管理员登录 */
-    public Map<String, Object> adminLogin(String managername, String password, String yzm, HttpSession session) {
-        if (ParamUtil.isEmpty(managername) || ParamUtil.isEmpty(password) || ParamUtil.isEmpty(yzm)) {
+    public Map<String, Object> adminLogin(String managername, String password, HttpSession session) {
+        if (ParamUtil.isEmpty(managername) || ParamUtil.isEmpty(password)) {
             throw new BizException("请输入完整的信息!");
         }
-        if (ParamUtil.isSpaceOnly(managername) || ParamUtil.isSpaceOnly(password) || ParamUtil.isSpaceOnly(yzm)) {
+        if (ParamUtil.isSpaceOnly(managername) || ParamUtil.isSpaceOnly(password)) {
             throw new BizException("登录信息不能为纯空格!");
         }
-        checkCaptcha(session, yzm, "验证码错误!");
 
         List<Map<String, Object>> rows = jdbc.queryForList(
                 "SELECT * FROM cf2_manager WHERE managername = :managername",

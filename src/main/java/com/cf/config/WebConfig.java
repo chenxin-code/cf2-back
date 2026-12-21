@@ -38,7 +38,6 @@ public class WebConfig implements WebMvcConfigurer {
                 .addPathPatterns("/api/**")
                 // 但下面这些“公开接口”不需要登录就能访问：
                 .excludePathPatterns(
-                        "/api/captcha",             // 获取图形验证码
                         "/api/auth/login",          // 用户登录
                         "/api/auth/register",       // 用户注册
                         "/api/auth/checkusername",  // 注册时检查用户名是否可用

@@ -26,13 +26,12 @@ public class AdminAuthController {
     @Autowired
     private AuthService authService;
 
-    /** 管理员登录：POST /api/admin/login  { managername, password, yzm } */
+    /** 管理员登录：POST /api/admin/login  { managername, password } */
     @PostMapping("/login")
     public Result<Map<String, Object>> login(@RequestBody Map<String, Object> body, HttpSession session) {
         Map<String, Object> admin = authService.adminLogin(
                 ParamUtil.str(body, "managername"),
                 ParamUtil.str(body, "password"),
-                ParamUtil.str(body, "yzm"),
                 session);
         return Result.ok("登录成功!正在跳转至后台首页......", admin);
     }

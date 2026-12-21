@@ -28,7 +28,7 @@ import java.io.PrintWriter;
  * 前端看到 code=401 就会跳回登录页。</p>
  *
  * <p>哪些接口不需要登录？在 {@link WebConfig} 里用 excludePathPatterns 排除了：
- * 验证码、登录、注册、检查用户名、管理员登录、上传文件访问。</p>
+ * 登录、注册、检查用户名、管理员登录、上传文件访问。</p>
  */
 @Component
 public class AuthInterceptor implements HandlerInterceptor {

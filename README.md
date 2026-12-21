@@ -39,7 +39,7 @@ cf2-back/
    │   ├─ AuthInterceptor.java     登录拦截器（未登录统一返回 code=401）
    │   └─ WebConfig.java           注册拦截器、放行路径、跨域、静态文件映射
    ├─ controller/                  ★ 接口层：只负责收参数、调 Service、包 Result
-   │   ├─ AuthController.java      验证码 / 登录 / 注册 / 改密码 / 上传头像
+   │   ├─ AuthController.java      登录 / 注册 / 改密码 / 上传头像
    │   ├─ UserController.java      首页 / 点赞 / 统计 / 仓库
    │   ├─ ChatController.java      聊天室
    │   ├─ ShopController.java      商城
@@ -57,7 +57,6 @@ cf2-back/
    │   ├─ AdminChatController.java     后台：聊天室管理
    │   └─ AdminNoticeController.java   后台：公告管理
    └─ service/                     ★ 业务层：所有业务规则、数据库读写在里面
-       ├─ CaptchaService.java      生成 3 位数字验证码图片
        ├─ AuthService.java         注册、登录、改密码、头像裁剪缩略图、管理员登录
        ├─ UserService.java         首页数据、点赞、仓库、统计
        ├─ ChatService.java         聊天室拉消息、发消息
@@ -105,7 +104,7 @@ cd D:/web/cf2-back
 ```
 
 看到 `Tomcat started on port(s): 8081` 就启动成功了。
-浏览器访问 <http://127.0.0.1:8081/api/captcha> 应该能看到一张验证码图片。
+浏览器访问 <http://127.0.0.1:8081/api/auth/me> 应该能看到 `{"code":401,...}` 的 JSON（说明后端已启动、登录拦截器已生效）。
 
 ### 方式 B：用 Maven 重新构建并运行
 
@@ -169,13 +168,12 @@ Session 里：
 
 | 方法 | 路径 | 说明 |
 |---|---|---|
-| GET | `/api/captcha` | 返回 PNG 验证码图片（答案存在 session，3 位数字） |
-| POST | `/api/auth/login` | 登录，body `{username, password, yzm}` |
+| POST | `/api/auth/login` | 登录，body `{username, password}` |
 | POST | `/api/auth/logout` | 注销 |
 | GET | `/api/auth/me` | 当前登录用户信息 |
-| POST | `/api/auth/register` | 注册，body `{username, password1, password2, yzm}` |
+| POST | `/api/auth/register` | 注册，body `{username, password1, password2}` |
 | GET | `/api/auth/checkusername?username=` | 检查用户名是否可用 |
-| POST | `/api/auth/updatePassword` | 改密码，body `{password0, password1, password2, yzm}` |
+| POST | `/api/auth/updatePassword` | 改密码，body `{password0, password1, password2}` |
 | POST | `/api/auth/avatar` | 上传头像（multipart，字段名 `file`） |
 
 ### 2. 用户 / 首页 / 仓库
@@ -252,13 +250,13 @@ Session 里：
 
 | 方法 | 路径 | 说明 |
 |---|---|---|
-| POST | `/api/cdkey/redeem` | 凭 CDKEY 兑换 QB，body `{cdkey, yzm}`。需要图形验证码；CDKEY 大小写 / 横线 / 空格不敏感；一枚只能兑换一次，先到先得（会被抢时提示“手慢了！这枚CDKEY已经被兑换过了!”）。成功后返回 `{cdkey, qb, myQb, leijiQb, redeemtime}`，QB 立即到账，并自动以站长身份在聊天室通知结果 |
+| POST | `/api/cdkey/redeem` | 凭 CDKEY 兑换 QB，body `{cdkey}`。CDKEY 大小写 / 横线 / 空格不敏感；一枚只能兑换一次，先到先得（会被抢时提示“手慢了！这枚CDKEY已经被兑换过了!”）。成功后返回 `{cdkey, qb, myQb, leijiQb, redeemtime}`，QB 立即到账，并自动以站长身份在聊天室通知结果 |
 
 ### 9. 后台管理（需要管理员登录，路径都在 `/api/admin/**` 下）
 
 | 方法 | 路径 | 说明 |
 |---|---|---|
-| POST | `/api/admin/login` | 管理员登录，body `{managername, password, yzm}` |
+| POST | `/api/admin/login` | 管理员登录，body `{managername, password}` |
 | POST | `/api/admin/logout` | 管理员注销 |
 | GET | `/api/admin/me` | 当前登录管理员 |
 | GET | `/api/admin/dashboard` | 后台首页统计 |
@@ -304,5 +302,5 @@ Session 里：
 
 - **启动报数据库连接失败**：确认 MySQL80 服务在运行、`cf2` 库存在、root 密码与 `application.yml` 一致。
 - **端口 8081 被占用**：改 `application.yml` 里的 `server.port`，同时把前端 `vite.config.js` 的代理目标一起改掉。
-- **接口返回 401**：说明还没登录或 session 过期；先调 `/api/captcha` 拿验证码再登录（验证码和登录必须用同一个 Cookie 会话）。
+- **接口返回 401**：说明还没登录或 session 过期；重新登录（比如调 `/api/auth/login`）后再调用。
 - **中文乱码**：数据库连接串里已经带了 `characterEncoding=utf8`；用命令行往接口发 JSON 时注意终端编码，建议用前端页面或 Postman 测试。

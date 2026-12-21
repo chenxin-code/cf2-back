@@ -3,7 +3,7 @@ package com.cf.common;
 /**
  * 业务异常：在 Service 层发现“业务规则不满足”时直接 throw 它。
  *
- * <p>例如：占卜球数量不足、验证码错误、用户名已存在……</p>
+ * <p>例如：占卜球数量不足、CDKEY已被兑换、用户名已存在……</p>
  *
  * <p>它会被 {@link GlobalExceptionHandler} 捕获，并自动转换成
  * {@code {"code":1, "message":"异常里的文字"}} 返回给前端，
