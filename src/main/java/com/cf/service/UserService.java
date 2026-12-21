@@ -44,7 +44,7 @@ public class UserService {
             60, 70, 70, 70, 70, 70, 70, 70, 80, 80, 80, 80, 80, 80, 90, 90, 90, 90, 90, 100, 100, 100, 100
     };
 
-    /** 读取公告内容（noticeid 见数据库 cf2_notice 表：1 首页公告 / 2 占卜 / 3 刮刮乐 / 4 生财宝箱 / 5 商城 / 6 站长公告 / 7 聊天室） */
+    /** 读取公告内容（noticeid 见数据库 cf2_notice 表：1 首页公告 / 2 占卜 / 3 刮刮乐 / 4 生财宝箱 / 5 商城 / 6 站长公告 / 7 聊天室 / 8 轮回抽奖） */
     public String getNoticeContent(int noticeid) {
         List<String> list = jdbc.queryForList(
                 "SELECT content FROM cf2_notice WHERE noticeid = :noticeid",
@@ -62,7 +62,7 @@ public class UserService {
      * </ul>
      *
      * <p>每件道具顺带查出展示图片 image：商城商品用 cf2_goods.logo，
-     * 占卜 / 刮刮乐武器用各自固定的外链图片，都对不上时为空字符串（前端用文字兜底）。</p>
+     * 占卜 / 刮刮乐 / 轮回抽奖的武器用各自固定的外链图片，都对不上时为空字符串（前端用文字兜底）。</p>
      *
      * @return { cfdian: 当前CF点, kinds: 道具种类数, total: 道具总件数,
      *           items: [{ item: 'AK47-火麒麟', count: 2, image: 'https://...' }, ...] }
@@ -95,13 +95,16 @@ public class UserService {
             Integer count = ParamUtil.toInt(row.get("count"));
             total += count == null ? 0 : count;
 
-            // 依次找图片：商城商品 → 占卜武器 → 刮刮乐武器
+            // 依次找图片：商城商品 → 占卜武器 → 刮刮乐武器 → 轮回抽奖奖品
             String image = goodsLogos.get(item);
             if (image == null) {
                 image = ZhanbuService.imageOf(item);
             }
             if (image == null) {
                 image = GuagualeService.imageOf(item);
+            }
+            if (image == null) {
+                image = LunhuiService.imageOf(item);
             }
 
             Map<String, Object> vo = new LinkedHashMap<String, Object>();

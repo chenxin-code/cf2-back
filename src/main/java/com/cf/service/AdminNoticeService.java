@@ -14,8 +14,8 @@ import static com.cf.common.ParamUtil.map;
 /**
  * 后台管理：公告 / 活动说明 / 告示的查询与修改。
  *
- * <p>cf2_notice 表固定有 7 行：
- * 1 首页公告、2 占卜说明、3 刮刮乐说明、4 生财宝箱说明、5 商城说明、6 站长公告、7 聊天室公告。</p>
+ * <p>cf2_notice 表固定有 8 行：
+ * 1 首页公告、2 占卜说明、3 刮刮乐说明、4 生财宝箱说明、5 商城说明、6 站长公告、7 聊天室公告、8 轮回抽奖说明。</p>
  */
 @Service
 public class AdminNoticeService {

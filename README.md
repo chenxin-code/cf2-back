@@ -4,7 +4,7 @@
 只负责提供 JSON 接口，不再输出 HTML 页面；页面全部由前端工程 `D:/web/cf2-front` 负责。
 
 - 技术栈：**Spring Boot 2.7.10 + Java 8 + Spring JDBC（NamedParameterJdbcTemplate）**
-- 数据库：**本机 MySQL 80 的 `cf2` 库（由老库 `cf` 复制而来，18 张老表统一 `cf2_` 前缀；其中 `cf2_depot` 重新设计成通用道具表（userid + item + count，一个用户的一种道具占一行，可以存任意道具），`cf2_goods` 去掉了 `depot_name` 列（商品名称不再受仓库道具限制，购买后按商品名称原样发到仓库），`cf2_user` 新增 `cfdian` 列存当前 CF点，`cf2_goods.logo` 加宽为 varchar(500) 存图片链接；另新增 1 张 `cf2_cdkey` 表存 CDKEY 生成与兑换记录）**
+- 数据库：**本机 MySQL 80 的 `cf2` 库（由老库 `cf` 复制而来，18 张老表统一 `cf2_` 前缀；其中 `cf2_depot` 重新设计成通用道具表（userid + item + count，一个用户的一种道具占一行，可以存任意道具），`cf2_goods` 去掉了 `depot_name` 列（商品名称不再受仓库道具限制，购买后按商品名称原样发到仓库），`cf2_user` 新增 `cfdian` 列存当前 CF点，`cf2_goods.logo` 加宽为 varchar(500) 存图片链接；另新增 4 张表：`cf2_cdkey` 存 CDKEY 生成与兑换记录，`cf2_lunhui`、`cf2_lunhui_goumai`、`cf2_lunhui_choujiang` 存轮回抽奖的用户数据、购买记录和中奖记录）**
 - 端口：**8081**（老 PHP 项目用的是 8080，两个可以同时开，互不影响）
 - 代码里写了大量中文注释，适合 Java 萌新边看边学
 
@@ -46,13 +46,14 @@ cf2-back/
    │   ├─ ZhanbuController.java    占卜翻牌
    │   ├─ GuagualeController.java  刮刮乐
    │   ├─ BaoxiangController.java  生财宝箱
+   │   ├─ LunhuiController.java   轮回抽奖
    │   ├─ CdkeyController.java     前台 CDKEY 兑换 QB
    │   ├─ AdminAuthController.java     后台登录 / 注销 / 当前管理员
    │   ├─ AdminDashboardController.java 后台首页统计
-   │   ├─ AdminUserController.java     后台：用户、仓库、三个活动的用户数据
+   │   ├─ AdminUserController.java     后台：用户、仓库、四个活动的用户数据
    │   ├─ AdminGoodsController.java    后台：商品增删改查、折扣、进货
    │   ├─ AdminCdkeyController.java    后台：生成 CDKEY
-   │   ├─ AdminRecordController.java   后台：11 种记录查询
+   │   ├─ AdminRecordController.java   后台：13 种记录查询
    │   ├─ AdminChatController.java     后台：聊天室管理
    │   └─ AdminNoticeController.java   后台：公告管理
    └─ service/                     ★ 业务层：所有业务规则、数据库读写在里面
@@ -64,10 +65,11 @@ cf2-back/
        ├─ ZhanbuService.java       占卜：买球、翻牌（中奖发仓库/CF点）
        ├─ GuagualeService.java     刮刮乐：充值、刮卡、积分兑换
        ├─ BaoxiangService.java     生财宝箱：买钥匙、开箱
+       ├─ LunhuiService.java      轮回抽奖：买钥匙、自选武器、按权重抽奖（奖品直存仓库）、开启新一轮
        ├─ CdkeyService.java        CDKEY：后台生成（并发站长聊天室）、前台凭码兑换 QB
        ├─ AdminUserService.java    后台用户/仓库/活动数据查询、权限开关
        ├─ AdminGoodsService.java   后台商品增删改查、折扣、进货
-       ├─ AdminRecordService.java  后台 11 种记录的分页筛选查询
+       ├─ AdminRecordService.java  后台 13 种记录的分页筛选查询
        ├─ AdminNoticeService.java  后台公告修改
        └─ AdminDashboardService.java 后台首页统计
 ```
@@ -78,7 +80,7 @@ cf2-back/
 
 1. **本机 MySQL 80 已启动**（Windows 服务名 `MySQL80`），账号 `root`、空密码，库名 `cf2`（由老库 `cf` 复制并改为 `cf2_` 表名前缀）。
    - 数据库连接配置在 `src/main/resources/application.yml` 的 `spring.datasource` 下面，账号密码不一样就改那里。
-   - 还没有 `cf2` 库（比如换了一台电脑）时，导入根目录的 `cf2.sql` 即可一键建库：19 张表（18 张老表 + 新表 `cf2_cdkey`）+ 公告 / 管理员种子数据（商品表 `cf2_goods` 初始为空，由后台「商品信息」页添加），不含普通测试账号数据。
+   - 还没有 `cf2` 库（比如换了一台电脑）时，导入根目录的 `cf2.sql` 即可一键建库：22 张表（18 张老表 + `cf2_cdkey` + 轮回抽奖 3 张表 `cf2_lunhui` / `cf2_lunhui_goumai` / `cf2_lunhui_choujiang`）+ 公告 / 管理员种子数据（商品表 `cf2_goods` 初始为空，由后台「商品信息」页添加），不含普通测试账号数据。
      ```bash
      cd D:/web/cf2-back
      "C:/Program Files/MySQL/MySQL Server 8.0/bin/mysql.exe" -u root --default-character-set=utf8mb3 < cf2.sql
@@ -184,7 +186,7 @@ Session 里：
 | POST | `/api/home/dianzan` | 点赞（每分钟 1 次，随机 10~100 QB，首赞 100QB） |
 | GET | `/api/home/dianzan/records?page=` | 我的点赞记录 |
 | GET | `/api/user/stats` | 个人统计（QB、CF点、累计获得、点赞数等） |
-| GET | `/api/depot/me` | 我的游戏仓库：`{ cfdian, kinds, total, items: [{ item, count, image }] }`（CF点、道具种类数、道具总件数、道具明细；`image` 是道具展示图：商城商品取商品图片，占卜/刮刮乐武器取固定外链图，都没有时为空字符串） |
+| GET | `/api/depot/me` | 我的游戏仓库：`{ cfdian, kinds, total, items: [{ item, count, image }] }`（CF点、道具种类数、道具总件数、道具明细；`image` 是道具展示图：商城商品取商品图片，占卜/刮刮乐/轮回抽奖的武器和道具取固定外链图，都没有时为空字符串） |
 | GET | `/api/depot/user/{userid}` | 查看某人的仓库（格式同 `/api/depot/me`） |
 | GET | `/api/chat/info` | 聊天室说明（noticeid=7） |
 | GET | `/api/chat/messages?maxId=0` | 拉取 id > maxId 的聊天消息 |
@@ -233,13 +235,25 @@ Session 里：
 | GET | `/api/baoxiang/records/kaixiang?page=` | 开箱记录 |
 | GET | `/api/baoxiang/gonggao` | 中奖公告 |
 
-### 7. CDKEY 兑换 `/api/cdkey`（需要登录）
+### 7. 轮回抽奖 `/api/lunhui`（需要登录）
+
+| 方法 | 路径 | 说明 |
+|---|---|---|
+| GET | `/api/lunhui` | 页面数据（棋盘 12 格 `cells`、钥匙 `yaoshi`、累计消费 `spend`、本轮已抽 `drawCount`、每抽消耗 `costLadder`、我的 QB/CF点、公告） |
+| POST | `/api/lunhui/buy` | 买钥匙，body `{qb: 10\|100}`（10QB=1 把，100QB=11 把）；记录写入 `cf2_lunhui_goumai` |
+| POST | `/api/lunhui/pick` | 自选格选武器，body `{slot: 1\|2, pickId}`（1=王者武器、2=传说武器；该格已抽中后不能更换） |
+| POST | `/api/lunhui/draw` | 抽奖：两个自选格都选好才能抽；每抽消耗钥匙 1、2、3、5、8、13、21、34、55、89、144、233 把（递增）；后端按剩余奖池权重随机，抽中即出池；奖品直接存入 `cf2_depot`，消耗记入 `cf2_lunhui_choujiang`；返回最新页面数据 + `winner`、`cost`、`finished` |
+| POST | `/api/lunhui/reset` | 12 格全部抽完后开启新一轮（清空本轮已抽记录和两个自选格，钥匙和仓库保留） |
+| GET | `/api/lunhui/records/goumai?page=` | 我的购买钥匙记录 |
+| GET | `/api/lunhui/records/choujiang?page=` | 我的中奖记录 |
+
+### 8. CDKEY 兑换 `/api/cdkey`（需要登录）
 
 | 方法 | 路径 | 说明 |
 |---|---|---|
 | POST | `/api/cdkey/redeem` | 凭 CDKEY 兑换 QB，body `{cdkey, yzm}`。需要图形验证码；CDKEY 大小写 / 横线 / 空格不敏感；一枚只能兑换一次，先到先得（会被抢时提示“手慢了！这枚CDKEY已经被兑换过了!”）。成功后返回 `{cdkey, qb, myQb, leijiQb, redeemtime}`，QB 立即到账，并自动以站长身份在聊天室通知结果 |
 
-### 8. 后台管理（需要管理员登录，路径都在 `/api/admin/**` 下）
+### 9. 后台管理（需要管理员登录，路径都在 `/api/admin/**` 下）
 
 | 方法 | 路径 | 说明 |
 |---|---|---|
@@ -254,6 +268,7 @@ Session 里：
 | GET | `/api/admin/zhanbu` | 占卜用户数据（筛选：username、userid、is_zhongjiang） |
 | GET | `/api/admin/guaguale` | 刮刮乐用户数据（筛选：username、userid） |
 | GET | `/api/admin/baoxiang` | 宝箱用户数据（筛选：username、userid、is_zhongjiang） |
+| GET | `/api/admin/lunhui` | 轮回抽奖用户数据（筛选：username、userid、status=进行中\|已抽完） |
 | GET | `/api/admin/goods` | 商品列表（可选 `?keyword=` 按商品名称模糊搜索） |
 | POST | `/api/admin/goods/create` | 新增商品，body `{goodsname, qb, cfdian, zhekou, desc, logo, number}`。`goodsname` 随便起名不受限制，买家购买后就是往仓库加一件同名的道具（`cf2_depot.item = goodsname`）；`logo` 存图片链接（`http(s)://` 或 `/` 开头），`cfdian` 为 100 的整数倍 |
 | POST | `/api/admin/goods/update` | 编辑商品，body 同新增再加 `goodsid` |
@@ -269,6 +284,8 @@ Session 里：
 | GET | `/api/admin/records/guagualeDuihuan` | 兑换记录（duihuan、duihuantime1/2、id、username、userid、page） |
 | GET | `/api/admin/records/baoxiangGoumai` | 买钥匙记录（goumai、goumaitime1/2、id、username、userid、page） |
 | GET | `/api/admin/records/baoxiangKaixiang` | 开箱记录（kaixiang、kaixiangtime1/2、is_gonggao、id、username、userid、page） |
+| GET | `/api/admin/records/lunhuiGoumai` | 轮回抽奖购买记录（goumai、goumaitime1/2、id、username、userid、page） |
+| GET | `/api/admin/records/lunhuiChoujiang` | 轮回抽奖中奖记录（prize、choujiangtime1/2、id、username、userid、page） |
 | GET | `/api/admin/records/dianzan` | 点赞记录（dianzan、dianzantime1/2、id、username、userid、page） |
 | POST | `/api/admin/cdkey/generate` | 生成 CDKEY，body `{qb}`（100~1000，100 的整数倍）。生成后自动以站长身份发到聊天室；返回 `{id, cdkey, qb, generatetime}` |
 | GET | `/api/admin/records/cdkeyGenerate` | CDKEY 生成记录（cdkey、qb、status=未兑换/已兑换、username、userid、generatetime1/2、id、page） |

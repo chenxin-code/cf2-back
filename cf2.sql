@@ -1,15 +1,17 @@
 -- ============================================================
 -- cf2.sql — cf2 数据库结构与初始数据
 --
--- 共 19 张表，表名前缀统一为 cf2_：
+-- 共 22 张表，表名前缀统一为 cf2_：
 --   - 18 张来自老项目的 cf 库，其中：
 --       · cf2_depot 重设计为通用道具表：一个用户的一种道具占一行（userid / item / count），不再固定 43 个武器列；
 --         原 cf2_depot.cfdian 挪到了 cf2_user.cfdian
 --       · cf2_goods 去掉了 depot_name 列（商品名称不再关联仓库道具，购买后按商品名称原样发放），logo 加宽为 varchar(500) 存图片链接
---   - 1 张新增表 cf2_cdkey（CDKEY 生成与兑换记录，新项目新功能，老库没有）
--- 包含：19 张表的建表语句 + 种子数据（公告 7 条、管理员 cx / 123456；商品表 cf2_goods 初始为空，请在后台「商品信息」页自行添加）
--- 不包含：本机测试账号「南部老6」及其仓库、点赞、占卜 / 刮刮乐 / 生财宝箱等测试数据，
---         导入后普通用户请到前端注册页自行注册。
+--   - 4 张新项目新增表（老库没有）：
+--       · cf2_cdkey（CDKEY 生成与兑换记录）
+--       · cf2_lunhui / cf2_lunhui_goumai / cf2_lunhui_choujiang（轮回抽奖用户数据、购买记录、中奖记录）
+-- 包含：22 张表的建表语句 + 种子数据（公告 8 条、管理员 cx / 123456；商品表 cf2_goods 初始为空，请在后台「商品信息」页自行添加）
+-- 不包含：本机测试账号「南部老6」及其仓库、点赞、占卜 / 刮刮乐 / 生财宝箱 / 轮回抽奖等测试数据，
+--         导入后普通用户请到前端注册页自行注册（注册时会自动在 cf2_zhanbu / cf2_guaguale / cf2_shengcaibaoxiang / cf2_lunhui 里建好个人数据行）。
 --
 -- 导入方式（会创建 cf2 库并建表；已存在的同名表会被覆盖重建）：
 --   mysql -u root --default-character-set=utf8mb3 < cf2.sql
@@ -223,6 +225,61 @@ CREATE TABLE `cf2_guaguale_guaka` (
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
+-- Table structure for table `cf2_lunhui`
+--
+
+DROP TABLE IF EXISTS `cf2_lunhui`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `cf2_lunhui` (
+  `userid` smallint unsigned NOT NULL,
+  `username` varchar(50) NOT NULL,
+  `yaoshi` int NOT NULL DEFAULT '0' COMMENT '当前钥匙数量',
+  `spend` int NOT NULL DEFAULT '0' COMMENT '轮回抽奖活动一共消费QB',
+  `pick1` varchar(20) NOT NULL DEFAULT '' COMMENT '自选格1（王者武器）选中的奖品ID，空表示未选',
+  `pick2` varchar(20) NOT NULL DEFAULT '' COMMENT '自选格2（传说武器）选中的奖品ID，空表示未选',
+  `drawn` varchar(255) NOT NULL DEFAULT '' COMMENT '本轮已抽中的格子ID（英文逗号分隔）',
+  `draw_count` tinyint NOT NULL DEFAULT '0' COMMENT '本轮已抽次数（满12次可开启新一轮）',
+  PRIMARY KEY (`userid`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3 COMMENT='轮回抽奖用户数据表';
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Table structure for table `cf2_lunhui_choujiang`
+--
+
+DROP TABLE IF EXISTS `cf2_lunhui_choujiang`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `cf2_lunhui_choujiang` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `userid` smallint NOT NULL,
+  `username` varchar(50) NOT NULL,
+  `prize` varchar(50) NOT NULL COMMENT '抽中的奖品名称',
+  `cost` int NOT NULL COMMENT '本抽消耗钥匙数量',
+  `choujiangtime` int NOT NULL COMMENT '抽奖时间戳',
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3 COMMENT='轮回抽奖中奖记录表';
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Table structure for table `cf2_lunhui_goumai`
+--
+
+DROP TABLE IF EXISTS `cf2_lunhui_goumai`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `cf2_lunhui_goumai` (
+  `id` int unsigned NOT NULL AUTO_INCREMENT,
+  `userid` smallint NOT NULL,
+  `username` varchar(50) NOT NULL,
+  `goumai` varchar(50) NOT NULL COMMENT '消费QB购买钥匙',
+  `goumaitime` int NOT NULL COMMENT '购买时间戳',
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3 COMMENT='轮回抽奖购买记录表';
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
 -- Table structure for table `cf2_manager`
 --
 
@@ -407,7 +464,7 @@ CREATE TABLE `cf2_zhanbu_goumai` (
 
 LOCK TABLES `cf2_notice` WRITE;
 /*!40000 ALTER TABLE `cf2_notice` DISABLE KEYS */;
-INSERT INTO `cf2_notice` VALUES (1,'首页公告：①本网站数据与CF游戏数据毫无关系，玩家请自慰②点赞是获取QB的唯一渠道③首次点赞必得100QB，以后每次点赞随机获得10~100QB④每分钟只能点赞1次⑤QB属于虚拟货币，可用于在游戏商城消费或参与活动⑥K代表王者（王者可通过刮刮乐活动获得）'),(2,'占卜活动说明：①警告示语表示该神器必出现在3张卡牌中之一②因作者水平有限，期限道具及其分解CF点和发送仓库功能暂不能实现，改为直接获得卡牌对应CF点③概率1/3？你太天真了！'),(3,'刮刮乐活动说明：①刮卡有几率获得积分或对应神器②凭积分也可兑换相应的神器③良心活动，保底充值CF点，所以绝对不亏！④王者是个坑！请慎入！'),(4,'生财宝箱活动说明：①开启生财宝箱可随机获得指定的CF点②中奖次数泛指获得66600CF点或88800CF点的次数③保底1000CF点，绝对不亏的抽奖活动！'),(5,'商城告示：①不定期限量打8,9折促销②库存有限，不定期对已下架的商品进货'),(6,'站长公告：欢迎来到首页！'),(7,'聊天室说明：①点击用户头像可以查看对应的游戏仓库②站长（会有特殊标记）也会进入聊天室');
+INSERT INTO `cf2_notice` VALUES (1,'首页公告：①本网站数据与CF游戏数据毫无关系，玩家请自慰②点赞是获取QB的唯一渠道③首次点赞必得100QB，以后每次点赞随机获得10~100QB④每分钟只能点赞1次⑤QB属于虚拟货币，可用于在游戏商城消费或参与活动⑥K代表王者（王者可通过刮刮乐活动获得）'),(2,'占卜活动说明：①警告示语表示该神器必出现在3张卡牌中之一②因作者水平有限，期限道具及其分解CF点和发送仓库功能暂不能实现，改为直接获得卡牌对应CF点③概率1/3？你太天真了！'),(3,'刮刮乐活动说明：①刮卡有几率获得积分或对应神器②凭积分也可兑换相应的神器③良心活动，保底充值CF点，所以绝对不亏！④王者是个坑！请慎入！'),(4,'生财宝箱活动说明：①开启生财宝箱可随机获得指定的CF点②中奖次数泛指获得66600CF点或88800CF点的次数③保底1000CF点，绝对不亏的抽奖活动！'),(5,'商城告示：①不定期限量打8,9折促销②库存有限，不定期对已下架的商品进货'),(6,'站长公告：欢迎来到首页！'),(7,'聊天室说明：①点击用户头像可以查看对应的游戏仓库②站长（会有特殊标记）也会进入聊天室'),(8,'轮回抽奖活动说明：①外圈12个奖品格，抽中的奖品立即出池不会重复，12格全部抽完可开启新一轮②两个自选格开抽前必须先选好武器，该格中奖概率固定，选哪把都不影响概率③每抽消耗钥匙数量依次为：1、2、3、5、8、13、21、34、55、89、144、233把④10QB可购买1把钥匙，100QB可购买11把（多送1把）⑤抽中的奖品自动存入游戏仓库');
 /*!40000 ALTER TABLE `cf2_notice` ENABLE KEYS */;
 UNLOCK TABLES;
 

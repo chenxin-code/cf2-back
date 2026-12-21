@@ -14,7 +14,7 @@ import java.util.Map;
 import static com.cf.common.ParamUtil.map;
 
 /**
- * 后台管理：11 类流水记录的分页查询（全部支持多条件筛选）。
+ * 后台管理：13 类流水记录的分页查询（全部支持多条件筛选）。
  *
  * <p>这些列表的筛选逻辑几乎一样，所以抽出几个小助手方法：</p>
  * <ul>
@@ -239,5 +239,27 @@ public class AdminRecordService {
         where.raw("userid IS NOT NULL", null);
         cdkeyQb(where, ParamUtil.q(params, "qb"));
         return page("cf2_cdkey", where, " ORDER BY redeemtime DESC, id DESC", params);
+    }
+
+    /**
+     * 12. 轮回抽奖购买记录（cf2_lunhui_goumai）
+     * 筛选：id、username、userid、goumai(模糊)、goumaitime1/2
+     */
+    public Map<String, Object> lunhuiGoumai(Map<String, String> params) {
+        SqlWhere where = base(new SqlWhere(), params)
+                .like("goumai", ParamUtil.q(params, "goumai"))
+                .dayRange("goumaitime", ParamUtil.q(params, "goumaitime1"), ParamUtil.q(params, "goumaitime2"));
+        return page("cf2_lunhui_goumai", where, " ORDER BY goumaitime DESC, userid ASC, id DESC", params);
+    }
+
+    /**
+     * 13. 轮回抽奖中奖记录（cf2_lunhui_choujiang）
+     * 筛选：id、username、userid、prize(模糊)、choujiangtime1/2
+     */
+    public Map<String, Object> lunhuiChoujiang(Map<String, String> params) {
+        SqlWhere where = base(new SqlWhere(), params)
+                .like("prize", ParamUtil.q(params, "prize"))
+                .dayRange("choujiangtime", ParamUtil.q(params, "choujiangtime1"), ParamUtil.q(params, "choujiangtime2"));
+        return page("cf2_lunhui_choujiang", where, " ORDER BY choujiangtime DESC, userid ASC, id DESC", params);
     }
 }

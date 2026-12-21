@@ -16,7 +16,7 @@ import java.util.Map;
 import static com.cf.common.ParamUtil.map;
 
 /**
- * 后台管理：用户列表 / 权限开关 / 游戏仓库 / 占卜、刮刮乐、生财宝箱的用户汇总列表。
+ * 后台管理：用户列表 / 权限开关 / 游戏仓库 / 占卜、刮刮乐、生财宝箱、轮回抽奖的用户汇总列表。
  *
  * <p>每个查询方法的参数 params 就是前端 GET 请求携带的查询条件（Map 的 key 是参数名）。
  * 条件为空或者选了“全部”时就不参与过滤，这样一套接口就能支持任意条件组合。</p>
@@ -200,5 +200,25 @@ public class AdminUserService {
         } else if ("无中奖".equals(value)) {
             where.raw("zhongjiang_count = 0", null);
         }
+    }
+
+    /** 轮回抽奖信息列表（分页）：可按用户名、用户ID、本轮状态（进行中/已抽完）筛选，按用户ID升序 */
+    public PageResult lunhuiList(Map<String, String> params) {
+        SqlWhere where = new SqlWhere()
+                .like("username", ParamUtil.q(params, "username"))
+                .eq("userid", ParamUtil.qInt(params, "userid"));
+        String status = ParamUtil.q(params, "status");
+        if ("进行中".equals(status)) {
+            where.raw("draw_count < 12", null);
+        } else if ("已抽完".equals(status)) {
+            where.raw("draw_count >= 12", null);
+        }
+        return dbHelper.queryPage(
+                "SELECT * FROM cf2_lunhui" + where.sql(),
+                "SELECT COUNT(*) FROM cf2_lunhui" + where.sql(),
+                " ORDER BY userid ASC",
+                where.params(),
+                ParamUtil.qInt(params, "page"),
+                ParamUtil.qInt(params, "pageSize"));
     }
 }

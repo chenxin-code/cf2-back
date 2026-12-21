@@ -16,7 +16,7 @@ import org.springframework.web.bind.annotation.RestController;
 import java.util.Map;
 
 /**
- * 后台管理：用户、仓库、以及三个活动（占卜/刮刮乐/生财宝箱）的用户数据列表。
+ * 后台管理：用户、仓库、以及四个活动（占卜/刮刮乐/生财宝箱/轮回抽奖）的用户数据列表。
  *
  * <p>所有筛选列表都是 GET 请求，查询条件直接拼在 URL 上，
  * 例如：GET /api/admin/users?username=张&loginroot=允许&page=1
@@ -75,5 +75,11 @@ public class AdminUserController {
     @GetMapping("/baoxiang")
     public Result<PageResult> baoxiang(@RequestParam Map<String, String> params) {
         return Result.ok(adminUserService.baoxiangList(params));
+    }
+
+    /** 轮回抽奖用户数据列表（分页+筛选）：GET /api/admin/lunhui */
+    @GetMapping("/lunhui")
+    public Result<PageResult> lunhui(@RequestParam Map<String, String> params) {
+        return Result.ok(adminUserService.lunhuiList(params));
     }
 }
