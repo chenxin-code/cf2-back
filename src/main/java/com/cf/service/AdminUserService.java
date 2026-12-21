@@ -112,7 +112,7 @@ public class AdminUserService {
     // =====================================================================
 
     /**
-     * 仓库列表（分页）：列出所有用户及其仓库概况（CF点、道具种类数、道具总件数）。
+     * 仓库列表（分页）：列出所有用户及其仓库概况（道具种类数、道具总件数）。
      * 可按用户名（模糊）、用户ID（精确）、道具名称（模糊，筛选拥有该道具的用户）筛选，按用户ID升序。
      */
     public PageResult depots(Map<String, String> params) {
@@ -130,7 +130,7 @@ public class AdminUserService {
 
         String from = " FROM cf2_user u";
         return dbHelper.queryPage(
-                "SELECT u.userid, u.username, u.cfdian, "
+                "SELECT u.userid, u.username, "
                         + "(SELECT COUNT(*) FROM cf2_depot d WHERE d.userid = u.userid AND d.count > 0) AS kinds, "
                         + "(SELECT COALESCE(SUM(d.count), 0) FROM cf2_depot d WHERE d.userid = u.userid) AS total"
                         + from + where.sql(),

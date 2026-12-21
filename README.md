@@ -264,7 +264,7 @@ Session 里：
 | GET | `/api/admin/dashboard` | 后台首页统计 |
 | GET | `/api/admin/users` | 用户列表（筛选：username、userid、loginroot、dianzanroot、chatroot、registertime1、registertime2、page） |
 | POST | `/api/admin/users/toggle` | 切权限开关，body `{userid, field: "loginroot"\|"dianzanroot"\|"chatroot"}` |
-| GET | `/api/admin/depots` | 仓库列表（筛选：username、userid、item=道具名称关键词，每行返回 CF点、道具种类数、道具总件数） |
+| GET | `/api/admin/depots` | 仓库列表（筛选：username、userid、item=道具名称关键词，每行返回道具种类数、道具总件数） |
 | GET | `/api/admin/depots/{userid}` | 某用户完整仓库（格式同 `/api/depot/me`） |
 | GET | `/api/admin/zhanbu` | 占卜用户数据（筛选：username、userid、is_zhongjiang） |
 | GET | `/api/admin/guaguale` | 刮刮乐用户数据（筛选：username、userid） |
