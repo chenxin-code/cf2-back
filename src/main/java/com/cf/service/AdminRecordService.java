@@ -153,7 +153,7 @@ public class AdminRecordService {
     /**
      * 5. 刮刮乐刮卡记录（cf2_guaguale_guaka）
      * 筛选：id、username、userid、guaka(模糊)、guakatime1/2、
-     *      guakaobj(M4A1-死神/AK47-无影/AWM-天龙/屠龙/沙鹰-修罗/王者之心)、is_gonggao(全部|公告|不公告)
+     *      guakaobj(M4A1-死神/AK47-无影/AWM-天龙/屠龙/沙鹰-修罗/传说幽瞳)、is_gonggao(全部|公告|不公告)
      */
     public Map<String, Object> guagualeGuaka(Map<String, String> params) {
         SqlWhere where = base(new SqlWhere(), params)

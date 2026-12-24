@@ -26,11 +26,11 @@ import static com.cf.common.ParamUtil.map;
  * <p>刮卡抽奖规则完全复刻老项目 Statics/jiekou/{sishen,wuying,...}.php：</p>
  * <ul>
  *   <li>抽三个随机数：s ∈ [111, 2399]、ss ∈ [11, 126]、sss ∈ [1, 4]
- *       （王者之心还多一个 ssss ∈ [1, 4]）</li>
+ *       （传说幽瞳还多一个 ssss ∈ [1, 4]）</li>
  *   <li>s == 222 → 200 积分；s == 333 或 444 → 100 积分</li>
  *   <li>s 命中该武器的“大奖数字” → 中武器，并按 sss 额外送积分
  *       （1→最高档、2→2分、3→1分、4→0分）</li>
- *   <li>王者之心特殊：命中大奖数字后还要 ssss == 1 才中，否则补偿 10 积分</li>
+ *   <li>传说幽瞳特殊：命中大奖数字后还要 ssss == 1 才中，否则补偿 10 积分</li>
  *   <li>其它情况按 ss 的小奖表决定得 10 / 5 / 3 / 2 / 1 积分或者“什么也没有”</li>
  * </ul>
  */
@@ -56,9 +56,9 @@ public class GuagualeService {
         final Set<Integer> hits;
         /** sss == 1 时额外赠送的积分（老项目里叫“大奖积分”） */
         final int bigJifen;
-        /** 积分兑换所需积分；0 表示不可兑换（王者之心） */
+        /** 积分兑换所需积分；0 表示不可兑换（传说幽瞳） */
         final int exchangeCost;
-        /** 是否是王者之心（有额外的 1/4 概率判定） */
+        /** 是否是传说幽瞳（有额外的 1/4 概率判定） */
         final boolean special;
         /** 前端展示用图片（腾讯 CDN 外链，透明底 675×300 横图） */
         final String image;
@@ -73,7 +73,7 @@ public class GuagualeService {
         }
     }
 
-    /** 六把可刮武器的规则表，key 是老项目图片的文件名（也是前端传的武器参数） */
+    /** 六把可刮武器的规则表，key 是前端传的武器参数 */
     private static final Map<String, Rule> RULES = new LinkedHashMap<String, Rule>();
 
     static {
@@ -82,7 +82,7 @@ public class GuagualeService {
         RULES.put("tianlong", new Rule("AWM-天龙", new Integer[]{555, 666, 777}, 5, 80, false, "https://mcdn.gtimg.com/bbcdn/cf/serial/C0437.png"));
         RULES.put("tulong", new Rule("屠龙", new Integer[]{555, 666, 777, 888}, 3, 60, false, "https://mcdn.gtimg.com/bbcdn/cf/serial/C0548.png"));
         RULES.put("xiuluo", new Rule("沙鹰-修罗", new Integer[]{555, 666, 777, 888}, 5, 50, false, "https://mcdn.gtimg.com/bbcdn/cf/serial/C0627.png"));
-        RULES.put("wangzhezhixin", new Rule("王者之心", new Integer[]{555, 666}, 10, 0, true, "https://mcdn.gtimg.com/bbcdn/cf/serial/C0748.png"));
+        RULES.put("chuanshuoyoutong", new Rule("传说幽瞳", new Integer[]{555, 666}, 10, 0, true, "https://mcdn.gtimg.com/bbcdn/cf/serial/C6480.png"));
     }
 
     /** 按武器全名查图片外链，找不到返回 null（游戏仓库展示用） */
@@ -215,7 +215,7 @@ public class GuagualeService {
      * guaguale_guaka_1/2/3 接口扣卡、加分、发武器，既容易数据不一致又可以伪造结果。
      * 现在一个事务完成：校验并锁定数据 → 扣 1 张刮刮卡、次数 +1 → 服务器随机 → 发奖写记录。</p>
      *
-     * @param obj 选择要刮的武器 key：sishen / wuying / tianlong / tulong / xiuluo / wangzhezhixin
+     * @param obj 选择要刮的武器 key：sishen / wuying / tianlong / tulong / xiuluo / chuanshuoyoutong
      * @return 刮卡结果（提示语、获得积分、是否中武器、最新数据）
      */
     @Transactional
@@ -242,7 +242,7 @@ public class GuagualeService {
         int s = rnd.nextInt(111, 2400);     // [111, 2399]
         int ss = rnd.nextInt(11, 127);      // [11, 126]
         int sss = rnd.nextInt(1, 5);        // [1, 4]
-        int ssss = rule.special ? rnd.nextInt(1, 5) : 0; // 仅王者之心使用
+        int ssss = rule.special ? rnd.nextInt(1, 5) : 0; // 仅传说幽瞳使用
 
         // 5. 根据规则表判定本次结果
         int jifen = 0;              // 本次获得的积分
@@ -266,10 +266,10 @@ public class GuagualeService {
         } else if (rule.hits.contains(s)) {
             // 命中该武器的大奖数字
             if (rule.special && ssss != 1) {
-                // 王者之心：还有 3/4 的概率不中，改为补偿 10 积分
+                // 传说幽瞳：还有 3/4 的概率不中，改为补偿 10 积分
                 jifen = 10;
-                resultText = "很遗憾 你与王者之心擦肩而过 补偿你10积分";
-                record = "补偿10积分（与王者擦肩而过）";
+                resultText = "很遗憾 你与传说幽瞳擦肩而过 补偿你10积分";
+                record = "补偿10积分（与传说幽瞳擦肩而过）";
             } else {
                 // 真的中了武器：按 sss 决定额外送多少积分
                 weaponWin = true;
@@ -363,7 +363,7 @@ public class GuagualeService {
 
     /**
      * 积分兑换武器（M4A1-死神 98 分 / AK47-无影 98 分 / AWM-天龙 80 分 / 屠龙 60 分 / 沙鹰-修罗 50 分）。
-     * 王者之心不可兑换。
+     * 传说幽瞳不可兑换。
      *
      * @param key 武器 key
      * @return 成功提示语
