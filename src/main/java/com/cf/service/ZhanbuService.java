@@ -318,12 +318,11 @@ public class ZhanbuService {
         return card;
     }
 
-    /** 生成一张“CF点牌”的数据；highlight=true 表示这是玩家翻开并真实获得的那一张 */
+    /** 生成一张“CF点牌”的数据（没有图片，前端用 CF点 图标 + 面额展示）；highlight=true 表示这是玩家翻开并真实获得的那一张 */
     private Map<String, Object> cfdianCard(int amount, boolean highlight) {
         Map<String, Object> card = new LinkedHashMap<String, Object>();
         card.put("type", "cfdian");
         card.put("amount", amount);
-        card.put("image", "/images/zhanbu/" + amount + "cfdian.png");
         card.put("highlight", highlight);
         return card;
     }
