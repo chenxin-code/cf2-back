@@ -29,7 +29,7 @@ import static com.cf.common.ParamUtil.map;
  *   <li>最后两格是自选格（王者武器 / 传说武器），开抽前必须先选好；权重挂在格子上，选哪把都不改概率</li>
  *   <li>每抽消耗钥匙按斐波那契递增：1、2、3、5、8、13、21、34、55、89、144、233 把（全清共 608 把）</li>
  *   <li>钥匙只能花 QB 购买：10QB 买 1 把，100QB 买 11 把（多送 1 把）</li>
- *   <li>抽中的奖品直接存入游戏仓库（cf2_depot）</li>
+ *   <li>抽中的武器存入游戏仓库（cf2_depot），抽中的 CF点 直接充入账户余额（cf2_user.cfdian）</li>
  *   <li>抽中两个自选格（王者武器 / 传说武器）时写入全站中奖公告（is_gonggao=1）</li>
  * </ul>
  */
@@ -61,7 +61,7 @@ public class LunhuiService {
 
     /** 武器图片外链（腾讯 CDN）：https://.../serial/<武器ID>.png */
     private static final String SERIAL_CDN = "https://mcdn.gtimg.com/bbcdn/cf/serial/";
-    /** 点券类奖品图片外链（腾讯 CDN） */
+    /** 旧版点券类奖品的图片外链（腾讯 CDN），只在仓库里已有的 属性变更券 / 交易专用钥匙 展示时还用到 */
     private static final String ACT_CDN = "https://game.gtimg.cn/images/actdaoju/cp/a20261113sylyqmcf/";
 
     /** 自选格里的一个候选奖品 */
@@ -90,7 +90,7 @@ public class LunhuiService {
         }
     }
 
-    /** 普通奖池里的一个奖品：name 展示名，depotItem/depotCount 是存入仓库时的名称与数量 */
+    /** 普通奖池里的一个奖品：name 展示名；武器用 depotItem/depotCount 存仓库，CF点用 cfdian 直充账户 */
     private static class Prize {
         final String id;
         final String name;
@@ -98,26 +98,33 @@ public class LunhuiService {
         final int depotCount;
         final double weight;
         final String image;
+        final int cfdian;
 
-        Prize(String id, String name, String depotItem, int depotCount, double weight, String image) {
+        Prize(String id, String name, String depotItem, int depotCount, double weight, String image, int cfdian) {
             this.id = id;
             this.name = name;
             this.depotItem = depotItem;
             this.depotCount = depotCount;
             this.weight = weight;
             this.image = image;
+            this.cfdian = cfdian;
         }
     }
 
     /** 一把武器奖品：ID、全名、权重（图片按 ID 拼外链，抽中入库存 1 把） */
     private static Prize weapon(String id, String name, double weight) {
-        return new Prize(id, name, name, 1, weight, SERIAL_CDN + id + ".png");
+        return new Prize(id, name, name, 1, weight, SERIAL_CDN + id + ".png", 0);
+    }
+
+    /** 一个 CF点奖品：金额、权重（抽中直接充入账户余额，没有图片，前端用 CF点 图标展示） */
+    private static Prize cfdian(int amount, double weight) {
+        return new Prize("cfdian" + amount, amount + " CF点", null, 0, weight, "", amount);
     }
 
     /** 外圈前 10 格固定奖品，weight 是相对权重（抽时按剩余奖品重新归一） */
     private static final List<Prize> PRIZE_SEED = Arrays.asList(
-            new Prize("polc19", "属性变更券×5", "属性变更券", 5, 300, ACT_CDN + "polc19.png"),
-            new Prize("polc16", "交易专用钥匙×5", "交易专用钥匙", 5, 300, ACT_CDN + "polc16.png"),
+            cfdian(1000, 450),
+            cfdian(3000, 150),
             weapon("C0939", "毛瑟-天秤座", 30),
             weapon("C0881", "M240B-苍雷", 30),
             weapon("C1188", "沙鹰-天神", 10),
@@ -136,7 +143,7 @@ public class LunhuiService {
                     new Option("C1050", "王者之怒"), new Option("C9976", "王者之决")),
             new TopGroup("传说武器", 1,
                     new Option("C6481", "传说灵眸"), new Option("W9024", "传说圣耀"),
-                    new Option("C8506", "传说圣灵"), new Option("C6480", "传说幽瞳"),
+                    new Option("C8506", "传说圣灵"), new Option("C5469", "传说浩劫"),
                     new Option("W9026", "传说炽阳"), new Option("C9289", "传说暗裔"))
     };
 
@@ -155,12 +162,20 @@ public class LunhuiService {
         List<Option> options;
         String depotItem;
         int depotCount;
+        int cfdian;
     }
 
-    /** 按奖品名称查图片外链，找不到返回 null（游戏仓库展示用） */
+    /** 按奖品名称查仓库展示用图片外链，找不到返回 null（游戏仓库展示用） */
     public static String imageOf(String name) {
+        // 旧版点券类奖品已从奖池下架，仓库里已有的仍按原来的外链展示
+        if ("属性变更券".equals(name)) {
+            return ACT_CDN + "polc19.png";
+        }
+        if ("交易专用钥匙".equals(name)) {
+            return ACT_CDN + "polc16.png";
+        }
         for (Prize prize : PRIZE_SEED) {
-            if (prize.depotItem.equals(name)) {
+            if (prize.depotItem != null && prize.depotItem.equals(name)) {
                 return prize.image;
             }
         }
@@ -244,6 +259,7 @@ public class LunhuiService {
                 cell.weight = prize.weight;
                 cell.depotItem = prize.depotItem;
                 cell.depotCount = prize.depotCount;
+                cell.cfdian = prize.cfdian;
             }
             cells.add(cell);
         }
@@ -263,6 +279,7 @@ public class LunhuiService {
         vo.put("col", cell.col);
         vo.put("name", cell.name);
         vo.put("image", cell.image == null ? "" : cell.image);
+        vo.put("cfdian", cell.cfdian);
         vo.put("weight", weightValue(cell.weight));
         vo.put("selectable", cell.selectable);
         vo.put("slot", cell.slot);
@@ -398,7 +415,7 @@ public class LunhuiService {
     /**
      * 抽奖（核心玩法，服务器端一次完成全部结算）：
      * 校验并锁定数据 → 检查自选与钥匙 → 按剩余奖池权重随机 → 扣钥匙、记已抽格子 →
-     * 奖品存入仓库 → 写中奖记录 → 返回最新数据与中奖结果。
+     * 发放奖品（武器入仓库 / CF点充入账户）→ 写中奖记录 → 返回最新数据与中奖结果。
      */
     @Transactional
     public Map<String, Object> draw(Integer userid, String username) {
@@ -452,8 +469,13 @@ public class LunhuiService {
         jdbc.update("UPDATE cf2_lunhui SET yaoshi = yaoshi - :cost, drawn = :drawn, draw_count = draw_count + 1 "
                 + "WHERE userid = :userid", map("cost", cost, "drawn", nextDrawn, "userid", userid));
 
-        // 6. 奖品直接存入游戏仓库（点券类拆成名称 + 数量，武器存 1 把）
-        userService.addDepotItem(userid, winner.depotItem, winner.depotCount);
+        // 6. 发放奖品：CF点直接充入账户余额，武器存入游戏仓库
+        if (winner.cfdian > 0) {
+            jdbc.update("UPDATE cf2_user SET cfdian = cfdian + :cfdian WHERE userid = :userid",
+                    map("cfdian", winner.cfdian, "userid", userid));
+        } else {
+            userService.addDepotItem(userid, winner.depotItem, winner.depotCount);
+        }
 
         // 7. 写中奖记录：抽中自选格（王者武器 / 传说武器）写入公告（is_gonggao=1），其它不公告
         boolean gonggao = winner.selectable;
@@ -468,6 +490,7 @@ public class LunhuiService {
         winnerVo.put("id", winner.id);
         winnerVo.put("name", winner.name);
         winnerVo.put("image", winner.image == null ? "" : winner.image);
+        winnerVo.put("cfdian", winner.cfdian);
         result.put("winner", winnerVo);
         result.put("cost", cost);
         result.put("gonggao", gonggao);
@@ -475,7 +498,7 @@ public class LunhuiService {
         return result;
     }
 
-    /** 开启新一轮：12 格全部抽完后才能重置（清空已抽记录与自选武器，已抽到的奖品保留在仓库里） */
+    /** 开启新一轮：12 格全部抽完后才能重置（清空已抽记录与自选武器，已抽到的奖品不会收回） */
     @Transactional
     public Map<String, Object> reset(Integer userid) {
         Map<String, Object> lunhui = getLunhui(userid, true);
