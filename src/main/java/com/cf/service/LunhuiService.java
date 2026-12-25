@@ -25,9 +25,9 @@ import static com.cf.common.ParamUtil.map;
  *
  * <p>玩法照搬 build-react 的 /demo/cf-samsara 演示页，现在改成服务端抽奖并持久化每个用户的数据：</p>
  * <ul>
- *   <li>4×4 棋盘外圈 12 格奖池，抽中即出池（不重复），12 格抽完可开启新一轮</li>
+ *   <li>5×5 棋盘外圈 16 格奖池，抽中即出池（不重复），16 格抽完可开启新一轮</li>
  *   <li>最后两格是自选格（王者武器 / 传说武器），开抽前必须先选好；权重挂在格子上，选哪把都不改概率</li>
- *   <li>每抽消耗钥匙按斐波那契递增：1、2、3、5、8、13、21、34、55、89、144、233 把（全清共 608 把）</li>
+ *   <li>每抽消耗钥匙按斐波那契递增：1、2、3、5、8、13、21、34、55、89、144、233、377、610、987、1597 把（全清共 4179 把）</li>
  *   <li>钥匙只能花 QB 购买：10QB 买 1 把，100QB 买 11 把（多送 1 把）</li>
  *   <li>抽中的武器存入游戏仓库（cf2_depot），抽中的 CF点 直接充入账户余额（cf2_user.cfdian）</li>
  *   <li>抽中两个自选格（王者武器 / 传说武器）时写入全站中奖公告（is_gonggao=1）</li>
@@ -46,17 +46,17 @@ public class LunhuiService {
     private UserService userService;
 
     /** 奖池总格数 */
-    private static final int TOTAL = 12;
+    private static final int TOTAL = 16;
 
-    /** 每抽消耗的钥匙数量（端游「王者的轮回」12 抽的真实档位：后一抽等于前两抽之和） */
-    private static final int[] COST_LADDER = {1, 2, 3, 5, 8, 13, 21, 34, 55, 89, 144, 233};
+    /** 每抽消耗的钥匙数量（前 12 抽是端游「王者的轮回」的真实档位，后 4 抽按同一规律延续：后一抽等于前两抽之和） */
+    private static final int[] COST_LADDER = {1, 2, 3, 5, 8, 13, 21, 34, 55, 89, 144, 233, 377, 610, 987, 1597};
 
-    /** 12 个格子按顺时针编号，中央 2×2 留给抽奖区，所以环序不能按行优先排；下标 10、11 是自选格 */
+    /** 16 个格子按顺时针编号，中央 3×3 留给抽奖区，所以环序不能按行优先排；下标 14、15 是自选格 */
     private static final int[][] RING = {
-            {0, 0}, {0, 1}, {0, 2}, {0, 3},
-            {1, 3}, {2, 3}, {3, 3},
-            {3, 2}, {3, 1}, {3, 0},
-            {2, 0}, {1, 0}
+            {0, 0}, {0, 1}, {0, 2}, {0, 3}, {0, 4},
+            {1, 4}, {2, 4}, {3, 4},
+            {4, 4}, {4, 3}, {4, 2}, {4, 1}, {4, 0},
+            {3, 0}, {2, 0}, {1, 0}
     };
 
     /** 武器图片外链（腾讯 CDN）：https://.../serial/<武器ID>.png */
@@ -121,10 +121,14 @@ public class LunhuiService {
         return new Prize("cfdian" + amount, amount + " CF点", null, 0, weight, "", amount);
     }
 
-    /** 外圈前 10 格固定奖品，weight 是相对权重（抽时按剩余奖品重新归一） */
+    /** 外圈前 14 格固定奖品，weight 是相对权重（抽时按剩余奖品重新归一） */
     private static final List<Prize> PRIZE_SEED = Arrays.asList(
-            cfdian(1000, 450),
-            cfdian(3000, 150),
+            cfdian(1000, 600),
+            cfdian(2000, 300),
+            cfdian(3000, 200),
+            cfdian(4000, 150),
+            cfdian(5000, 120),
+            cfdian(6000, 100),
             weapon("C0939", "毛瑟-天秤座", 30),
             weapon("C0881", "M240B-苍雷", 30),
             weapon("C1188", "沙鹰-天神", 10),
@@ -498,7 +502,7 @@ public class LunhuiService {
         return result;
     }
 
-    /** 开启新一轮：12 格全部抽完后才能重置（清空已抽记录与自选武器，已抽到的奖品不会收回） */
+    /** 开启新一轮：16 格全部抽完后才能重置（清空已抽记录与自选武器，已抽到的奖品不会收回） */
     @Transactional
     public Map<String, Object> reset(Integer userid) {
         Map<String, Object> lunhui = getLunhui(userid, true);

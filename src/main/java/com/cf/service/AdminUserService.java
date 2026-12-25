@@ -208,9 +208,9 @@ public class AdminUserService {
                 .eq("userid", ParamUtil.qInt(params, "userid"));
         String status = ParamUtil.q(params, "status");
         if ("进行中".equals(status)) {
-            where.raw("draw_count < 12", null);
+            where.raw("draw_count < 16", null);
         } else if ("已抽完".equals(status)) {
-            where.raw("draw_count >= 12", null);
+            where.raw("draw_count >= 16", null);
         }
         return dbHelper.queryPage(
                 "SELECT * FROM cf2_lunhui" + where.sql(),

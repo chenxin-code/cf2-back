@@ -62,7 +62,7 @@ public class LunhuiController {
         return Result.ok(data);
     }
 
-    /** 开启新一轮（12 格全部抽完后可用）：POST /api/lunhui/reset */
+    /** 开启新一轮（16 格全部抽完后可用）：POST /api/lunhui/reset */
     @PostMapping("/reset")
     public Result<Map<String, Object>> reset(HttpSession session) {
         return Result.ok(lunhuiService.reset(SessionUtil.userId(session)));
