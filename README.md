@@ -239,7 +239,7 @@ Session 里：
 | GET | `/api/lunhui` | 页面数据（棋盘 16 格 `cells`、钥匙 `yaoshi`、累计消费 `spend`、本轮已抽 `drawCount`、每抽消耗 `costLadder`、我的 QB/CF点、公告） |
 | POST | `/api/lunhui/buy` | 买钥匙，body `{qb: 10\|100}`（10QB=1 把，100QB=11 把）；记录写入 `cf2_lunhui_goumai` |
 | POST | `/api/lunhui/pick` | 自选格选武器，body `{slot: 1\|2, pickId}`（1=王者武器、2=传说武器；该格已抽中后不能更换） |
-| POST | `/api/lunhui/draw` | 抽奖：两个自选格都选好才能抽；每抽消耗钥匙 1、2、3、5、8、13、21、34、55、89、144、233、377、610、987、1597 把（递增）；后端按剩余奖池权重随机，抽中即出池；奖品是武器时直接存入 `cf2_depot`，是 CF点 时直接充入 `cf2_user.cfdian`，消耗记入 `cf2_lunhui_choujiang`（抽中王者武器或传说武器时 `is_gonggao=1` 写入中奖公告）；返回最新页面数据 + `winner`（含 `cfdian` 金额，武器为 0）、`cost`、`gonggao`、`finished` |
+| POST | `/api/lunhui/draw` | 抽奖：两个自选格都选好才能抽；每抽消耗钥匙 2、2、4、6、12、18、26、42、68、88、112、158、198、266、326、400 把（参考 CF 通行证轮回档位）；后端按剩余奖池权重随机，抽中即出池；奖品是武器时直接存入 `cf2_depot`，是 CF点 时直接充入 `cf2_user.cfdian`，消耗记入 `cf2_lunhui_choujiang`（抽中王者武器或传说武器时 `is_gonggao=1` 写入中奖公告）；返回最新页面数据 + `winner`（含 `cfdian` 金额，武器为 0）、`cost`、`gonggao`、`finished` |
 | POST | `/api/lunhui/reset` | 16 格全部抽完后开启新一轮（清空本轮已抽记录和两个自选格，钥匙、仓库和 CF点保留） |
 | GET | `/api/lunhui/records/goumai?page=` | 我的购买钥匙记录 |
 | GET | `/api/lunhui/records/choujiang?page=` | 我的中奖记录 |

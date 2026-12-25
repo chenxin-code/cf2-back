@@ -27,7 +27,7 @@ import static com.cf.common.ParamUtil.map;
  * <ul>
  *   <li>5×5 棋盘外圈 16 格奖池，抽中即出池（不重复），16 格抽完可开启新一轮</li>
  *   <li>最后两格是自选格（王者武器 / 传说武器），开抽前必须先选好；权重挂在格子上，选哪把都不改概率</li>
- *   <li>每抽消耗钥匙按斐波那契递增：1、2、3、5、8、13、21、34、55、89、144、233、377、610、987、1597 把（全清共 4179 把）</li>
+ *   <li>每抽消耗钥匙参考端游「通行证轮回」的档位递增：2、2、4、6、12、18、26、42、68、88、112、158、198、266、326、400 把（全清共 1728 把）</li>
  *   <li>钥匙只能花 QB 购买：10QB 买 1 把，100QB 买 11 把（多送 1 把）</li>
  *   <li>抽中的武器存入游戏仓库（cf2_depot），抽中的 CF点 直接充入账户余额（cf2_user.cfdian）</li>
  *   <li>抽中两个自选格（王者武器 / 传说武器）时写入全站中奖公告（is_gonggao=1）</li>
@@ -48,8 +48,8 @@ public class LunhuiService {
     /** 奖池总格数 */
     private static final int TOTAL = 16;
 
-    /** 每抽消耗的钥匙数量（前 12 抽是端游「王者的轮回」的真实档位，后 4 抽按同一规律延续：后一抽等于前两抽之和） */
-    private static final int[] COST_LADDER = {1, 2, 3, 5, 8, 13, 21, 34, 55, 89, 144, 233, 377, 610, 987, 1597};
+    /** 每抽消耗的钥匙数量（前 15 抽是端游「通行证轮回」第七赛季的真实档位，共 1328 把；第 16 抽按最后一档约 +22.6% 的涨幅续到 400） */
+    private static final int[] COST_LADDER = {2, 2, 4, 6, 12, 18, 26, 42, 68, 88, 112, 158, 198, 266, 326, 400};
 
     /** 16 个格子按顺时针编号，中央 3×3 留给抽奖区，所以环序不能按行优先排；下标 14、15 是自选格 */
     private static final int[][] RING = {
@@ -123,12 +123,12 @@ public class LunhuiService {
 
     /** 外圈前 14 格固定奖品，weight 是相对权重（抽时按剩余奖品重新归一） */
     private static final List<Prize> PRIZE_SEED = Arrays.asList(
-            cfdian(1000, 600),
-            cfdian(2000, 300),
-            cfdian(3000, 200),
-            cfdian(4000, 150),
-            cfdian(5000, 120),
-            cfdian(6000, 100),
+            cfdian(2000, 600),
+            cfdian(4000, 300),
+            cfdian(6000, 200),
+            cfdian(8000, 150),
+            cfdian(10000, 120),
+            cfdian(12000, 100),
             weapon("C0939", "毛瑟-天秤座", 30),
             weapon("C0881", "M240B-苍雷", 30),
             weapon("C1188", "沙鹰-天神", 10),
@@ -229,7 +229,7 @@ public class LunhuiService {
         return null;
     }
 
-    /** 按环序拼出 12 个格子：前 10 格是固定奖品，最后两格是自选格（选了武器就把名字图片换成武器） */
+    /** 按环序拼出 16 个格子：前 14 格是固定奖品，最后两格是自选格（选了武器就把名字图片换成武器） */
     private List<Cell> buildCells(String pick1, String pick2) {
         List<Cell> cells = new ArrayList<Cell>();
         for (int i = 0; i < RING.length; i++) {
@@ -306,7 +306,7 @@ public class LunhuiService {
     }
 
     /**
-     * 组装页面/操作后的统一数据包：12 个格子、钥匙、累计消费、本轮已抽次数、消耗档位、QB、CF点。
+     * 组装页面/操作后的统一数据包：16 个格子、钥匙、累计消费、本轮已抽次数、消耗档位、QB、CF点。
      * 前端拿到后直接整体替换状态即可。
      */
     private Map<String, Object> buildView(Integer userid, Map<String, Object> lunhui) {
@@ -340,7 +340,7 @@ public class LunhuiService {
         return result;
     }
 
-    /** 轮回抽奖页面初始化数据：12 个格子 + 个人数据 + 活动说明(noticeid=8) */
+    /** 轮回抽奖页面初始化数据：16 个格子 + 个人数据 + 活动说明(noticeid=8) */
     public Map<String, Object> index(Integer userid) {
         Map<String, Object> result = buildView(userid, getLunhui(userid, false));
         result.put("notice", userService.getNoticeContent(8));
