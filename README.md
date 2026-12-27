@@ -193,7 +193,7 @@ Session 里：
 
 | 方法 | 路径 | 说明 |
 |---|---|---|
-| GET | `/api/shop` | 商品列表 + 我的 QB / CF点 |
+| GET | `/api/shop` | 商品列表 + 我的 QB / CF点（商品按价值从高到低排序，价值口径同游戏仓库、见 `UserService.estimateValue`，价值相同保持 goodsid 升序） |
 | POST | `/api/shop/buy` | 购买，body `{goodsid, payType: "qb" \| "cfdian"}` |
 | GET | `/api/shop/records?page=` | 我的购买记录 |
 

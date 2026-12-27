@@ -9,6 +9,10 @@ import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -32,10 +36,40 @@ public class ShopService {
 
     /**
      * 商城首页数据：全部商品 + 我的 QB/CF点/仓库统计 + 商城告示(noticeid=5)。
+     *
+     * <p>商品按价值从高到低排序，价值口径和游戏仓库完全一致（见 UserService.estimateValue）：
+     * 先按 goodsid 升序查出来，算完价值后整体排序；价值相同的（比如同价商品）保持 goodsid 升序。</p>
      */
     public Map<String, Object> shopIndex(Integer userid) {
-        List<Map<String, Object>> goods = jdbc.queryForList(
+        List<Map<String, Object>> rows = jdbc.queryForList(
                 "SELECT * FROM cf2_goods ORDER BY goodsid ASC", map());
+
+        // 商品名 → 标价（折算成 QB）：原价 QB 和 原价 CF点 ÷ 100 取便宜的，正常两个价格相等
+        Map<String, Double> goodsValues = new HashMap<String, Double>();
+        for (Map<String, Object> row : rows) {
+            String goodsname = String.valueOf(row.get("goodsname"));
+            double qb = row.get("qb") == null ? 0 : ((Number) row.get("qb")).doubleValue();
+            double dian = row.get("cfdian") == null ? 0 : ((Number) row.get("cfdian")).doubleValue() / 100;
+            goodsValues.put(goodsname, Math.min(qb, dian));
+        }
+
+        // 按价值从高到低排序（Collections.sort 是稳定排序：价值相同的保持上面查出来的 goodsid 顺序）
+        List<GoodsSortItem> entries = new ArrayList<GoodsSortItem>();
+        for (Map<String, Object> row : rows) {
+            String goodsname = String.valueOf(row.get("goodsname"));
+            entries.add(new GoodsSortItem(row, UserService.estimateValue(goodsname, goodsValues)));
+        }
+        Collections.sort(entries, new Comparator<GoodsSortItem>() {
+            @Override
+            public int compare(GoodsSortItem a, GoodsSortItem b) {
+                return Double.compare(b.value, a.value);
+            }
+        });
+        List<Map<String, Object>> goods = new ArrayList<Map<String, Object>>();
+        for (GoodsSortItem entry : entries) {
+            goods.add(entry.goods);
+        }
+
         Map<String, Object> user = userService.getUser(userid);
         Map<String, Object> depot = userService.getDepot(userid);
 
@@ -47,6 +81,17 @@ public class ShopService {
         result.put("username", user.get("username"));
         result.put("notice", userService.getNoticeContent(5));
         return result;
+    }
+
+    /** 商城排序用的一行：goods 是要返回给前端的商品信息，value 是它的 QB 估值 */
+    private static class GoodsSortItem {
+        final Map<String, Object> goods;
+        final double value;
+
+        GoodsSortItem(Map<String, Object> goods, double value) {
+            this.goods = goods;
+            this.value = value;
+        }
     }
 
     /**

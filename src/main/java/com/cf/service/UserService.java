@@ -157,7 +157,7 @@ public class UserService {
     }
 
     /**
-     * 估算一件武器的价值（单位 QB，游戏仓库按它从高到低排序）。
+     * 估算一件武器的价值（单位 QB，游戏仓库和游戏商城都按它从高到低排序）。
      *
      * <p>价值 = 获得它的期望花费，同一把武器多个途径都能拿到时取最便宜的那个途径：</p>
      * <ul>
@@ -169,7 +169,7 @@ public class UserService {
      *   <li>哪个来源都对不上（已下架的旧道具 属性变更券 / 交易专用钥匙、后台新加的商品名称等）：0，排最后</li>
      * </ul>
      */
-    private static double estimateValue(String item, Map<String, Double> goodsValues) {
+    public static double estimateValue(String item, Map<String, Double> goodsValues) {
         Double best = goodsValues.get(item);
         best = cheaper(best, ZhanbuService.valueOf(item));
         best = cheaper(best, GuagualeService.valueOf(item));
