@@ -23,7 +23,7 @@ public class AdminNoticeService {
     @Autowired
     private NamedParameterJdbcTemplate jdbc;
 
-    /** 全部公告（按 noticeid 升序） */
+    /** 全部公告（按 noticeid 升序，按固定编号顺序展示） */
     public List<Map<String, Object>> list() {
         return jdbc.queryForList("SELECT * FROM cf2_notice ORDER BY noticeid ASC", map());
     }

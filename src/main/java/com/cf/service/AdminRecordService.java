@@ -109,7 +109,7 @@ public class AdminRecordService {
         } else if ("9折".equals(zhekou) || "8折".equals(zhekou)) {
             where.eq("zhekou", zhekou);
         }
-        return page("cf2_goods_buy", where, " ORDER BY buytime DESC, userid ASC, id DESC", params);
+        return page("cf2_goods_buy", where, " ORDER BY buytime DESC, id DESC", params);
     }
 
     /**
@@ -120,7 +120,7 @@ public class AdminRecordService {
         SqlWhere where = base(new SqlWhere(), params)
                 .like("goumai", ParamUtil.q(params, "goumai"))
                 .dayRange("goumaitime", ParamUtil.q(params, "goumaitime1"), ParamUtil.q(params, "goumaitime2"));
-        return page("cf2_zhanbu_goumai", where, " ORDER BY goumaitime DESC, userid ASC, id DESC", params);
+        return page("cf2_zhanbu_goumai", where, " ORDER BY goumaitime DESC, id DESC", params);
     }
 
     /**
@@ -135,7 +135,7 @@ public class AdminRecordService {
         exact(where, "fanpaiobj", ParamUtil.q(params, "fanpaiobj"));
         exact(where, "fanpaimubiao", ParamUtil.q(params, "fanpaimubiao"));
         gonggao(where, ParamUtil.q(params, "is_gonggao"));
-        return page("cf2_zhanbu_fanpai", where, " ORDER BY fanpaitime DESC, userid ASC, id DESC", params);
+        return page("cf2_zhanbu_fanpai", where, " ORDER BY fanpaitime DESC, id DESC", params);
     }
 
     /**
@@ -147,7 +147,7 @@ public class AdminRecordService {
                 .like("chongzhi1", ParamUtil.q(params, "chongzhi1"))
                 .like("chongzhi2", ParamUtil.q(params, "chongzhi2"))
                 .dayRange("chongzhitime", ParamUtil.q(params, "chongzhitime1"), ParamUtil.q(params, "chongzhitime2"));
-        return page("cf2_guaguale_chongzhi", where, " ORDER BY chongzhitime DESC, userid ASC, id DESC", params);
+        return page("cf2_guaguale_chongzhi", where, " ORDER BY chongzhitime DESC, id DESC", params);
     }
 
     /**
@@ -161,7 +161,7 @@ public class AdminRecordService {
                 .dayRange("guakatime", ParamUtil.q(params, "guakatime1"), ParamUtil.q(params, "guakatime2"));
         exact(where, "guakaobj", ParamUtil.q(params, "guakaobj"));
         gonggao(where, ParamUtil.q(params, "is_gonggao"));
-        return page("cf2_guaguale_guaka", where, " ORDER BY guakatime DESC, userid ASC, id DESC", params);
+        return page("cf2_guaguale_guaka", where, " ORDER BY guakatime DESC, id DESC", params);
     }
 
     /**
@@ -172,7 +172,7 @@ public class AdminRecordService {
         SqlWhere where = base(new SqlWhere(), params);
         exact(where, "duihuan", ParamUtil.q(params, "duihuan"));
         where.dayRange("duihuantime", ParamUtil.q(params, "duihuantime1"), ParamUtil.q(params, "duihuantime2"));
-        return page("cf2_guaguale_duihuan", where, " ORDER BY duihuantime DESC, userid ASC, id DESC", params);
+        return page("cf2_guaguale_duihuan", where, " ORDER BY duihuantime DESC, id DESC", params);
     }
 
     /**
@@ -183,7 +183,7 @@ public class AdminRecordService {
         SqlWhere where = base(new SqlWhere(), params)
                 .like("goumai", ParamUtil.q(params, "goumai"))
                 .dayRange("goumaitime", ParamUtil.q(params, "goumaitime1"), ParamUtil.q(params, "goumaitime2"));
-        return page("cf2_shengcaibaoxiang_goumai", where, " ORDER BY goumaitime DESC, userid ASC, id DESC", params);
+        return page("cf2_shengcaibaoxiang_goumai", where, " ORDER BY goumaitime DESC, id DESC", params);
     }
 
     /**
@@ -196,7 +196,7 @@ public class AdminRecordService {
         exact(where, "kaixiang", ParamUtil.q(params, "kaixiang"));
         where.dayRange("kaixiangtime", ParamUtil.q(params, "kaixiangtime1"), ParamUtil.q(params, "kaixiangtime2"));
         gonggao(where, ParamUtil.q(params, "is_gonggao"));
-        return page("cf2_shengcaibaoxiang_kaixiang", where, " ORDER BY kaixiangtime DESC, userid ASC, id DESC", params);
+        return page("cf2_shengcaibaoxiang_kaixiang", where, " ORDER BY kaixiangtime DESC, id DESC", params);
     }
 
     /**
@@ -207,7 +207,7 @@ public class AdminRecordService {
         SqlWhere where = base(new SqlWhere(), params)
                 .dayRange("dianzantime", ParamUtil.q(params, "dianzantime1"), ParamUtil.q(params, "dianzantime2"));
         exact(where, "dianzan", ParamUtil.q(params, "dianzan"));
-        return page("cf2_dianzan", where, " ORDER BY dianzantime DESC, userid ASC, id DESC", params);
+        return page("cf2_dianzan", where, " ORDER BY dianzantime DESC, id DESC", params);
     }
 
     /**
@@ -249,7 +249,7 @@ public class AdminRecordService {
         SqlWhere where = base(new SqlWhere(), params)
                 .like("goumai", ParamUtil.q(params, "goumai"))
                 .dayRange("goumaitime", ParamUtil.q(params, "goumaitime1"), ParamUtil.q(params, "goumaitime2"));
-        return page("cf2_lunhui_goumai", where, " ORDER BY goumaitime DESC, userid ASC, id DESC", params);
+        return page("cf2_lunhui_goumai", where, " ORDER BY goumaitime DESC, id DESC", params);
     }
 
     /**
@@ -261,6 +261,6 @@ public class AdminRecordService {
                 .like("prize", ParamUtil.q(params, "prize"))
                 .dayRange("choujiangtime", ParamUtil.q(params, "choujiangtime1"), ParamUtil.q(params, "choujiangtime2"));
         gonggao(where, ParamUtil.q(params, "is_gonggao"));
-        return page("cf2_lunhui_choujiang", where, " ORDER BY choujiangtime DESC, userid ASC, id DESC", params);
+        return page("cf2_lunhui_choujiang", where, " ORDER BY choujiangtime DESC, id DESC", params);
     }
 }

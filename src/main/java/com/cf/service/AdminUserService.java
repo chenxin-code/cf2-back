@@ -35,7 +35,7 @@ public class AdminUserService {
 
     /**
      * 用户列表（分页），支持按用户名模糊、用户ID、三种权限状态、注册时间段筛选。
-     * 老项目按注册时间升序排列（最早注册的在前）。
+     * 按注册时间倒序排列（最新注册的在前），同一时间按 userid 倒序。
      */
     public PageResult users(Map<String, String> params) {
         SqlWhere where = new SqlWhere()
@@ -56,7 +56,7 @@ public class AdminUserService {
         return dbHelper.queryPage(
                 "SELECT " + columns + " FROM cf2_user" + where.sql(),
                 "SELECT COUNT(*) FROM cf2_user" + where.sql(),
-                " ORDER BY registertime ASC, userid ASC",
+                " ORDER BY registertime DESC, userid DESC",
                 where.params(),
                 ParamUtil.qInt(params, "page"),
                 ParamUtil.qInt(params, "pageSize"));
@@ -113,7 +113,7 @@ public class AdminUserService {
 
     /**
      * 仓库列表（分页）：列出所有用户及其武器总件数。
-     * 可按用户名（模糊）、用户ID（精确）、武器名称（模糊，筛选拥有该武器的用户）筛选，按用户ID升序。
+     * 可按用户名（模糊）、用户ID（精确）、武器名称（模糊，筛选拥有该武器的用户）筛选，按用户ID倒序。
      */
     public PageResult depots(Map<String, String> params) {
         SqlWhere where = new SqlWhere()
@@ -134,7 +134,7 @@ public class AdminUserService {
                         + "(SELECT COALESCE(SUM(d.count), 0) FROM cf2_depot d WHERE d.userid = u.userid) AS total"
                         + from + where.sql(),
                 "SELECT COUNT(*)" + from + where.sql(),
-                " ORDER BY u.userid ASC",
+                " ORDER BY u.userid DESC",
                 where.params(),
                 ParamUtil.qInt(params, "page"),
                 ParamUtil.qInt(params, "pageSize"));
@@ -148,7 +148,7 @@ public class AdminUserService {
         return userService.getDepot(userid);
     }
 
-    /** 占卜信息列表（分页）：可按用户名、用户ID、是否中过奖（zhongjiang_count 是否大于 0）筛选，按用户ID升序 */
+    /** 占卜信息列表（分页）：可按用户名、用户ID、是否中过奖（zhongjiang_count 是否大于 0）筛选，按用户ID倒序 */
     public PageResult zhanbuList(Map<String, String> params) {
         SqlWhere where = new SqlWhere()
                 .like("username", ParamUtil.q(params, "username"))
@@ -157,13 +157,13 @@ public class AdminUserService {
         return dbHelper.queryPage(
                 "SELECT * FROM cf2_zhanbu" + where.sql(),
                 "SELECT COUNT(*) FROM cf2_zhanbu" + where.sql(),
-                " ORDER BY userid ASC",
+                " ORDER BY userid DESC",
                 where.params(),
                 ParamUtil.qInt(params, "page"),
                 ParamUtil.qInt(params, "pageSize"));
     }
 
-    /** 刮刮乐信息列表（分页）：可按用户名、用户ID筛选，按用户ID升序 */
+    /** 刮刮乐信息列表（分页）：可按用户名、用户ID筛选，按用户ID倒序 */
     public PageResult guagualeList(Map<String, String> params) {
         SqlWhere where = new SqlWhere()
                 .like("username", ParamUtil.q(params, "username"))
@@ -171,13 +171,13 @@ public class AdminUserService {
         return dbHelper.queryPage(
                 "SELECT * FROM cf2_guaguale" + where.sql(),
                 "SELECT COUNT(*) FROM cf2_guaguale" + where.sql(),
-                " ORDER BY userid ASC",
+                " ORDER BY userid DESC",
                 where.params(),
                 ParamUtil.qInt(params, "page"),
                 ParamUtil.qInt(params, "pageSize"));
     }
 
-    /** 生财宝箱信息列表（分页）：可按用户名、用户ID、是否中过奖筛选，按用户ID升序 */
+    /** 生财宝箱信息列表（分页）：可按用户名、用户ID、是否中过奖筛选，按用户ID倒序 */
     public PageResult baoxiangList(Map<String, String> params) {
         SqlWhere where = new SqlWhere()
                 .like("username", ParamUtil.q(params, "username"))
@@ -186,7 +186,7 @@ public class AdminUserService {
         return dbHelper.queryPage(
                 "SELECT * FROM cf2_shengcaibaoxiang" + where.sql(),
                 "SELECT COUNT(*) FROM cf2_shengcaibaoxiang" + where.sql(),
-                " ORDER BY userid ASC",
+                " ORDER BY userid DESC",
                 where.params(),
                 ParamUtil.qInt(params, "page"),
                 ParamUtil.qInt(params, "pageSize"));
@@ -201,7 +201,7 @@ public class AdminUserService {
         }
     }
 
-    /** 轮回抽奖信息列表（分页）：可按用户名、用户ID、本轮状态（进行中/已抽完）筛选，按用户ID升序 */
+    /** 轮回抽奖信息列表（分页）：可按用户名、用户ID、本轮状态（进行中/已抽完）筛选，按用户ID倒序 */
     public PageResult lunhuiList(Map<String, String> params) {
         SqlWhere where = new SqlWhere()
                 .like("username", ParamUtil.q(params, "username"))
@@ -215,7 +215,7 @@ public class AdminUserService {
         return dbHelper.queryPage(
                 "SELECT * FROM cf2_lunhui" + where.sql(),
                 "SELECT COUNT(*) FROM cf2_lunhui" + where.sql(),
-                " ORDER BY userid ASC",
+                " ORDER BY userid DESC",
                 where.params(),
                 ParamUtil.qInt(params, "page"),
                 ParamUtil.qInt(params, "pageSize"));

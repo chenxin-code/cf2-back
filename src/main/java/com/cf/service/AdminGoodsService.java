@@ -22,16 +22,16 @@ public class AdminGoodsService {
     private NamedParameterJdbcTemplate jdbc;
 
     /**
-     * 全部商品（按商品ID升序）。
+     * 全部商品（按商品ID倒序，新添加的在前）。
      * 传了 keyword 就按商品名称模糊搜索。
      */
     public List<Map<String, Object>> goods(String keyword) {
         if (keyword != null && !keyword.trim().isEmpty()) {
             return jdbc.queryForList(
-                    "SELECT * FROM cf2_goods WHERE goodsname LIKE :keyword ORDER BY goodsid ASC",
+                    "SELECT * FROM cf2_goods WHERE goodsname LIKE :keyword ORDER BY goodsid DESC",
                     map("keyword", "%" + keyword.trim() + "%"));
         }
-        return jdbc.queryForList("SELECT * FROM cf2_goods ORDER BY goodsid ASC", map());
+        return jdbc.queryForList("SELECT * FROM cf2_goods ORDER BY goodsid DESC", map());
     }
 
     /**
