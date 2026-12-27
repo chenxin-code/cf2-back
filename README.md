@@ -183,7 +183,7 @@ Session 里：
 | POST | `/api/home/dianzan` | 点赞（每分钟 1 次，随机 10~100 QB，首赞 100QB） |
 | GET | `/api/home/dianzan/records?page=` | 我的点赞记录 |
 | GET | `/api/user/stats` | 个人统计（QB、CF点、累计获得、点赞数等） |
-| GET | `/api/depot/me` | 我的游戏仓库：`{ cfdian, total, items: [{ item, count, image }] }`（CF点、武器总件数、武器明细；`image` 是武器展示图：商城商品取商品图片，占卜/刮刮乐/轮回抽奖的奖品取固定外链图，都没有时为空字符串） |
+| GET | `/api/depot/me` | 我的游戏仓库：`{ cfdian, total, items: [{ item, count, image }] }`（CF点、武器总件数、武器明细；`image` 是武器展示图：商城商品取商品图片，占卜/刮刮乐/轮回抽奖的奖品取固定外链图，都没有时为空字符串；`items` 按价值从高到低排序，价值 = 获得它的期望花费折算成 QB：商城按原价、占卜 1410QB、刮刮乐按积分兑换价折算（传说幽瞳按刮中概率）、轮回按抽中它平均已花的钥匙数 × 10QB，同一把武器多个来源取最便宜的，对不上来源的旧道具算 0 排最后，价值相同保持入库顺序；换算见 `UserService.estimateValue`） |
 | GET | `/api/depot/user/{userid}` | 查看某人的仓库（格式同 `/api/depot/me`） |
 | GET | `/api/chat/info` | 聊天室说明（noticeid=7） |
 | GET | `/api/chat/messages?maxId=0` | 拉取 id > maxId 的聊天消息 |
@@ -262,7 +262,7 @@ Session 里：
 | GET | `/api/admin/users` | 用户列表（筛选：username、userid、loginroot、dianzanroot、chatroot、registertime1、registertime2、page） |
 | POST | `/api/admin/users/toggle` | 切权限开关，body `{userid, field: "loginroot"\|"dianzanroot"\|"chatroot"}` |
 | GET | `/api/admin/depots` | 仓库列表（筛选：username、userid、item=武器名称关键词，每行返回武器总件数） |
-| GET | `/api/admin/depots/{userid}` | 某用户完整仓库（格式同 `/api/depot/me`） |
+| GET | `/api/admin/depots/{userid}` | 某用户完整仓库（格式同 `/api/depot/me`，同样按价值从高到低排序） |
 | GET | `/api/admin/zhanbu` | 占卜用户数据（筛选：username、userid、is_zhongjiang） |
 | GET | `/api/admin/guaguale` | 刮刮乐用户数据（筛选：username、userid） |
 | GET | `/api/admin/baoxiang` | 宝箱用户数据（筛选：username、userid、is_zhongjiang） |

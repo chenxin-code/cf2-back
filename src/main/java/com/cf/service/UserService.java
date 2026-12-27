@@ -12,6 +12,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -64,6 +65,10 @@ public class UserService {
      * <p>每件武器顺带查出展示图片 image：商城商品用 cf2_goods.logo，
      * 占卜 / 刮刮乐 / 轮回抽奖的奖品用各自固定的外链图片，都对不上时为空字符串（前端用文字兜底）。</p>
      *
+     * <p>列表按“价值”从高到低排序：价值 = 获得它的期望花费（统一折算成 QB），
+     * 同一把武器多个途径都能拿到时取最便宜的那个途径，具体换算见 estimateValue；
+     * 价值相同的（包括都不认识的旧道具，价值按 0 算）保持入库顺序（id 升序）。</p>
+     *
      * @return { cfdian: 当前CF点, total: 武器总件数,
      *           items: [{ item: 'AK47-火麒麟', count: 2, image: 'https://...' }, ...] }
      */
@@ -75,20 +80,27 @@ public class UserService {
         }
         Integer cfdian = ParamUtil.toInt(users.get(0).get("cfdian"));
 
-        // 商城商品名 → 商品图片链接（没填链接的商品不放进来）
+        // 商城商品名 → 商品图片链接（没填链接的商品不放进来）；商品名 → 商标价（折算成 QB，仓库排序算价值用）
         Map<String, String> goodsLogos = new HashMap<String, String>();
-        for (Map<String, Object> goods : jdbc.queryForList("SELECT goodsname, logo FROM cf2_goods", map())) {
+        Map<String, Double> goodsValues = new HashMap<String, Double>();
+        for (Map<String, Object> goods : jdbc.queryForList(
+                "SELECT goodsname, logo, qb, cfdian FROM cf2_goods", map())) {
+            String goodsname = String.valueOf(goods.get("goodsname"));
             Object logo = goods.get("logo");
             if (logo != null && !String.valueOf(logo).trim().isEmpty()) {
-                goodsLogos.put(String.valueOf(goods.get("goodsname")), String.valueOf(logo).trim());
+                goodsLogos.put(goodsname, String.valueOf(logo).trim());
             }
+            // 标价按原价算（打折是限时活动不算价值）：原价 QB 和 原价 CF点 ÷ 100 取便宜的，正常两个价格相等
+            double qb = goods.get("qb") == null ? 0 : ((Number) goods.get("qb")).doubleValue();
+            double dian = goods.get("cfdian") == null ? 0 : ((Number) goods.get("cfdian")).doubleValue() / 100;
+            goodsValues.put(goodsname, Math.min(qb, dian));
         }
 
-        // 只取数量大于 0 的武器，按入库顺序（id 升序）展示
+        // 只取数量大于 0 的武器：先按入库顺序（id 升序）查出来，算完价值后再整体按价值从高到低排
         List<Map<String, Object>> rows = jdbc.queryForList(
                 "SELECT item, count FROM cf2_depot WHERE userid = :userid AND count > 0 ORDER BY id ASC",
                 map("userid", userid));
-        List<Map<String, Object>> items = new ArrayList<Map<String, Object>>();
+        List<DepotSortItem> entries = new ArrayList<DepotSortItem>();
         long total = 0;
         for (Map<String, Object> row : rows) {
             String item = String.valueOf(row.get("item"));
@@ -111,7 +123,19 @@ public class UserService {
             vo.put("item", item);
             vo.put("count", count == null ? 0 : count);
             vo.put("image", image == null ? "" : image);
-            items.add(vo);
+            entries.add(new DepotSortItem(vo, estimateValue(item, goodsValues)));
+        }
+
+        // 按价值从高到低排序（Collections.sort 是稳定排序：价值相同的保持上面查出来的入库顺序）
+        Collections.sort(entries, new Comparator<DepotSortItem>() {
+            @Override
+            public int compare(DepotSortItem a, DepotSortItem b) {
+                return Double.compare(b.value, a.value);
+            }
+        });
+        List<Map<String, Object>> items = new ArrayList<Map<String, Object>>();
+        for (DepotSortItem entry : entries) {
+            items.add(entry.vo);
         }
 
         Map<String, Object> result = new LinkedHashMap<String, Object>();
@@ -119,6 +143,49 @@ public class UserService {
         result.put("total", total);
         result.put("items", items);
         return result;
+    }
+
+    /** 仓库排序用的一行：vo 是要返回给前端的武器信息，value 是它的 QB 估值 */
+    private static class DepotSortItem {
+        final Map<String, Object> vo;
+        final double value;
+
+        DepotSortItem(Map<String, Object> vo, double value) {
+            this.vo = vo;
+            this.value = value;
+        }
+    }
+
+    /**
+     * 估算一件武器的价值（单位 QB，游戏仓库按它从高到低排序）。
+     *
+     * <p>价值 = 获得它的期望花费，同一把武器多个途径都能拿到时取最便宜的那个途径：</p>
+     * <ul>
+     *   <li>商城商品：按标价（原价 QB 与 原价 CF点 ÷ 100 取便宜的）</li>
+     *   <li>占卜武器：1410QB（10QB 一个占卜球 × 141 次才中一次的期望）</li>
+     *   <li>刮刮乐武器：积分兑换价折算（10QB 一张卡、平均一张卡约 0.6 积分 → 1 积分 ≈ 16.67QB）；
+     *       传说幽瞳不能兑换，按刮中概率折算 ≈ 45780QB</li>
+     *   <li>轮回抽奖奖品：抽中它时平均已花的钥匙数 × 10QB/把（按当前奖池权重精确算，见 LunhuiService）</li>
+     *   <li>哪个来源都对不上（已下架的旧道具 属性变更券 / 交易专用钥匙、后台新加的商品名称等）：0，排最后</li>
+     * </ul>
+     */
+    private static double estimateValue(String item, Map<String, Double> goodsValues) {
+        Double best = goodsValues.get(item);
+        best = cheaper(best, ZhanbuService.valueOf(item));
+        best = cheaper(best, GuagualeService.valueOf(item));
+        best = cheaper(best, LunhuiService.valueOf(item));
+        return best == null ? 0 : best;
+    }
+
+    /** 两个价值里取便宜的（null 表示这个来源没有该武器，不参与比较） */
+    private static Double cheaper(Double a, Double b) {
+        if (a == null) {
+            return b;
+        }
+        if (b == null) {
+            return a;
+        }
+        return Math.min(a, b);
     }
 
     /**

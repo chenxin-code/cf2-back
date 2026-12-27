@@ -80,6 +80,25 @@ public class ZhanbuService {
         return null;
     }
 
+    /** 一个占卜球的标价：10QB（100QB 买 11 个是打包优惠，各把武器都一样，不影响价值排序） */
+    private static final double BALL_QB = 10;
+
+    /** 翻一次牌中奖概率的分母：s 取 [10, 150] 共 141 个数，只有 s == 66 才中奖 */
+    private static final int WIN_ODDS = 141;
+
+    /**
+     * 按获取成本折算的 QB 价值（游戏仓库按价值从高到低排序用）；不是占卜武器返回 null。
+     * 7 把武器中奖率相同，期望花费都是 141 次 × 10QB = 1410QB。
+     */
+    public static Double valueOf(String name) {
+        for (Weapon weapon : WEAPONS.values()) {
+            if (weapon.name.equals(name)) {
+                return WIN_ODDS * BALL_QB;
+            }
+        }
+        return null;
+    }
+
     /** 查询某个用户的占卜数据（cf2_zhanbu 表：zhanbuqiu 占卜球 / zhongjiang_count 中奖次数 / fanpai_count 翻牌次数 / cost 消费QB） */
     private Map<String, Object> getZhanbu(Integer userid, boolean forUpdate) {
         String sql = "SELECT * FROM cf2_zhanbu WHERE userid = :userid" + (forUpdate ? " FOR UPDATE" : "");

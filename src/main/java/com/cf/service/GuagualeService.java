@@ -95,6 +95,38 @@ public class GuagualeService {
         return null;
     }
 
+    /** 一张刮刮卡的标价：10QB（100QB 买 11 张是打包优惠，所有武器都一样，不影响价值排序） */
+    private static final double CARD_QB = 10;
+
+    /** 平均刮一张卡能得的积分：按小奖表（ss）和 222/333/444 大额积分逐项求期望约为 0.6 分 */
+    private static final double JIFEN_PER_CARD = 0.6;
+
+    /** s 的取值范围 [111, 2399] 共有几个数（算中奖概率用） */
+    private static final double S_RANGE = 2399 - 111 + 1;
+
+    /**
+     * 按获取成本折算的 QB 价值（游戏仓库按价值从高到低排序用）；不是刮刮乐武器返回 null。
+     * 可兑换的按积分兑换价折算：1 积分 ≈ 10QB ÷ 0.6 ≈ 16.67QB；
+     * 传说幽瞳不能兑换，按刮中概率折算：s 命中 555/666（2/2289）后还要 ssss == 1（1/4）才中，约 4578 张卡 × 10QB。
+     */
+    public static Double valueOf(String name) {
+        for (Rule rule : RULES.values()) {
+            if (!rule.name.equals(name)) {
+                continue;
+            }
+            if (rule.exchangeCost > 0) {
+                return rule.exchangeCost * (CARD_QB / JIFEN_PER_CARD);
+            }
+            // 不可兑换的只能刮中：每张卡中奖概率 = 命中数字个数 / 2289，传说幽瞳再乘 1/4
+            double winPerCard = rule.hits.size() / S_RANGE;
+            if (rule.special) {
+                winPerCard /= 4;
+            }
+            return CARD_QB / winPerCard;
+        }
+        return null;
+    }
+
     /** s 命中的大额积分：222 → 200 分 */
     private static final Set<Integer> S_200 = new HashSet<Integer>(Arrays.asList(222));
     /** s 命中的中额积分：333、444 → 100 分 */

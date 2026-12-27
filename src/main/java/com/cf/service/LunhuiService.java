@@ -193,6 +193,89 @@ public class LunhuiService {
         return null;
     }
 
+    /** 一把钥匙的标价：10QB（100QB 买 11 把是打包优惠，对所有轮回奖品都一样，不影响价值排序） */
+    private static final double KEY_QB = 10;
+
+    /**
+     * 每个奖品“抽中它时平均已经花掉的钥匙数”，下标和 16 个格子一一对应
+     * （前 14 个是 PRIZE_SEED 固定奖品，最后 2 个是王者 / 传说自选格）。
+     * 奖池权重或钥匙阶梯改了会自动重算，不用手工改数。
+     */
+    private static final double[] EXPECTED_KEYS = computeExpectedKeys();
+
+    /**
+     * 精确计算每个奖品“抽中它时平均已经花掉的钥匙数”。
+     *
+     * <p>做法：把 16 个奖品“哪些还没抽中”的 2^16 = 65536 种组合全部枚举一遍，
+     * 记下每种组合出现的概率（每次按剩余奖品的权重占比随机抽走一个）；
+     * 某一抽时某奖品还在池里，它就要为这一抽的钥匙买单，
+     * 把“出现概率 × 这一抽的钥匙数”按抽次累加起来，就是抽到它的平均钥匙数。</p>
+     */
+    private static double[] computeExpectedKeys() {
+        List<Double> weights = new ArrayList<Double>();
+        for (Prize prize : PRIZE_SEED) {
+            weights.add(prize.weight);
+        }
+        for (TopGroup group : TOP_GROUPS) {
+            weights.add(group.weight);
+        }
+        int n = weights.size();
+        int size = 1 << n;
+        double[] prob = new double[size];
+        prob[size - 1] = 1; // 开局 16 个奖品全在池里
+        double[] expected = new double[n];
+        // 按池里剩余奖品数从多到少推进：每次只会从“剩 remain 个”转到“剩 remain - 1 个”
+        for (int remain = n; remain >= 1; remain--) {
+            int drawIndex = n - remain; // 已经抽了几次 = 这一抽的下标（从 0 开始）
+            for (int mask = 0; mask < size; mask++) {
+                if (prob[mask] == 0 || Integer.bitCount(mask) != remain) {
+                    continue;
+                }
+                double totalWeight = 0;
+                for (int i = 0; i < n; i++) {
+                    if ((mask & (1 << i)) != 0) {
+                        // 这一抽时还在池里的奖品，都要为这一抽的钥匙数买单
+                        expected[i] += prob[mask] * COST_LADDER[drawIndex];
+                        totalWeight += weights.get(i);
+                    }
+                }
+                // 按权重占比抽走一个奖品，概率转移到下一抽的状态
+                for (int i = 0; i < n; i++) {
+                    if ((mask & (1 << i)) != 0) {
+                        prob[mask ^ (1 << i)] += prob[mask] * weights.get(i) / totalWeight;
+                    }
+                }
+            }
+        }
+        return expected;
+    }
+
+    /**
+     * 按获取成本折算的 QB 价值（游戏仓库按价值从高到低排序用）；不在轮回奖池里返回 null。
+     * 抽中它平均要花的钥匙数 × 10QB/把；自选格里选哪把武器概率都一样，所以同组候选价值相同。
+     */
+    public static Double valueOf(String name) {
+        for (int i = 0; i < PRIZE_SEED.size(); i++) {
+            Prize prize = PRIZE_SEED.get(i);
+            if (prize.depotItem != null && prize.depotItem.equals(name)) {
+                return round2(EXPECTED_KEYS[i] * KEY_QB);
+            }
+        }
+        for (int g = 0; g < TOP_GROUPS.length; g++) {
+            for (Option option : TOP_GROUPS[g].options) {
+                if (option.name.equals(name)) {
+                    return round2(EXPECTED_KEYS[PRIZE_SEED.size() + g] * KEY_QB);
+                }
+            }
+        }
+        return null;
+    }
+
+    /** 保留两位小数：权重相同的奖品（如王者自选格和 Scar Light-白虎）算出来可能有 1e-12 的浮点误差，取整后严格相等 */
+    private static double round2(double value) {
+        return Math.round(value * 100) / 100.0;
+    }
+
     /** 查询某个用户的轮回抽奖数据（cf2_lunhui 表） */
     private Map<String, Object> getLunhui(Integer userid, boolean forUpdate) {
         String sql = "SELECT * FROM cf2_lunhui WHERE userid = :userid" + (forUpdate ? " FOR UPDATE" : "");
