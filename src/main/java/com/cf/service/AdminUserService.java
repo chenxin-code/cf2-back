@@ -36,8 +36,8 @@ public class AdminUserService {
     /**
      * 用户列表（分页），支持按用户名模糊、用户ID、三种权限状态、注册时间段筛选。
      *
-     * <p>排序：默认按注册时间倒序（最新注册的在前）；前端点「累计获得QB」或「点赞次数」表头时，
-     * 传 sortBy=leijihuode_qb / dianzancount 与 sortOrder=asc / desc 走后端排序。
+     * <p>排序：默认按注册时间倒序（最新注册的在前）；前端点「武器总数」「累计获得QB」或「点赞次数」表头时，
+     * 传 sortBy=total / leijihuode_qb / dianzancount 与 sortOrder=asc / desc 走后端排序。
      * 字段名和排序方向都走白名单，避免把前端参数直接拼进 SQL；相同值再按 userid 倒序保证分页稳定。</p>
      */
     public PageResult users(Map<String, String> params) {
@@ -53,16 +53,19 @@ public class AdminUserService {
         // 注册时间段
         where.dayRange("registertime", ParamUtil.q(params, "registertime1"), ParamUtil.q(params, "registertime2"));
 
-        // 后端排序白名单：只允许这两列，方向只允许 asc / desc
+        // 后端排序白名单：只允许这三列（total 是下面子查询算出的别名），方向只允许 asc / desc
         String sortBy = ParamUtil.q(params, "sortBy");
         String orderBy = " ORDER BY registertime DESC, userid DESC";
-        if ("leijihuode_qb".equals(sortBy) || "dianzancount".equals(sortBy)) {
+        if ("total".equals(sortBy) || "leijihuode_qb".equals(sortBy) || "dianzancount".equals(sortBy)) {
             String direction = "asc".equalsIgnoreCase(ParamUtil.q(params, "sortOrder")) ? "ASC" : "DESC";
             orderBy = " ORDER BY " + sortBy + " " + direction + ", userid DESC";
         }
 
+        // 武器总数 = cf2_depot 里该用户所有武器的 count 之和（与后台“仓库信息”页口径一致）。
         // 注意：不查询 password 字段（密码哈希不需要给前端看）
-        String columns = "userid, username, showpassword, head, qb, cfdian, leijihuode_qb, dianzancount, "
+        String columns = "userid, username, showpassword, "
+                + "(SELECT COALESCE(SUM(d.count), 0) FROM cf2_depot d WHERE d.userid = cf2_user.userid) AS total, "
+                + "head, qb, cfdian, leijihuode_qb, dianzancount, "
                 + "lastdianzantime, loginroot, dianzanroot, chatroot, registertime";
         return dbHelper.queryPage(
                 "SELECT " + columns + " FROM cf2_user" + where.sql(),
