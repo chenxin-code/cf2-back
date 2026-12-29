@@ -45,12 +45,20 @@ public class ChatService {
      * 用户名固定显示“站长”，头像留空（前端会显示默认头像）。</p>
      */
     public List<Map<String, Object>> messages(long maxId) {
+        // 站长发放 CDKEY 的消息格式固定为「【CDKEY福利】站长发放 xQB CDKEY 一枚：XXXX-XXXX-XXXX-XXXX，...」。
+        // 这里从消息文本里提取标准 19 位 CDKEY 并左连 cf2_cdkey，把兑换状态（兑换人、兑换时间）一起返回，
+        // 前端据此给已兑换的发放消息加「已兑换」标记，无需改表结构，历史消息也自动生效。
+        String cdkeyExpr = "SUBSTRING(c.message, LOCATE('一枚：', c.message) + CHAR_LENGTH('一枚：'), 19)";
+        String isCdkeyMessage = "c.is_zhanzhang = 1 AND c.message LIKE '【CDKEY福利】%' AND LOCATE('一枚：', c.message) > 0";
         String sql = "SELECT c.id, c.userid, "
                 + "CASE WHEN c.userid = -1 THEN '站长' ELSE u.username END AS username, "
                 + "c.message, c.sendtime, "
                 + "CASE WHEN c.userid = -1 THEN NULL ELSE u.head END AS head, "
-                + "c.is_zhanzhang "
+                + "c.is_zhanzhang, "
+                + "CASE WHEN " + isCdkeyMessage + " THEN " + cdkeyExpr + " END AS cdkey, "
+                + "k.userid AS redeemed_userid, k.username AS redeemed_by, k.redeemtime AS redeemtime "
                 + "FROM cf2_chat c LEFT JOIN cf2_user u ON c.userid = u.userid "
+                + "LEFT JOIN cf2_cdkey k ON " + isCdkeyMessage + " AND k.cdkey = " + cdkeyExpr + " "
                 + "WHERE c.id > :maxId ORDER BY c.id ASC";
         return jdbc.queryForList(sql, map("maxId", maxId));
     }

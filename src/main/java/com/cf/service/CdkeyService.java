@@ -153,7 +153,9 @@ public class CdkeyService {
                 map("userid", userid), Integer.class);
 
         // 6. 以站长身份在聊天室通知兑换结果（同样在本事务里：通知失败则兑换整体回滚）
-        chatService.sendAdminMessage("【CDKEY兑换】玩家「" + username + "」成功兑换 " + qb + "QB CDKEY，QB已到账！");
+        //    消息里带上具体 CDKEY，方便玩家核对是哪一枚被兑换了
+        chatService.sendAdminMessage("【CDKEY兑换】玩家「" + username + "」成功兑换 " + qb + "QB CDKEY："
+                + cdkey + "，QB已到账！");
 
         Map<String, Object> result = new LinkedHashMap<String, Object>();
         result.put("cdkey", cdkey);
