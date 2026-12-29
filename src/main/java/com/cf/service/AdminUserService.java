@@ -35,7 +35,10 @@ public class AdminUserService {
 
     /**
      * 用户列表（分页），支持按用户名模糊、用户ID、三种权限状态、注册时间段筛选。
-     * 按注册时间倒序排列（最新注册的在前），同一时间按 userid 倒序。
+     *
+     * <p>排序：默认按注册时间倒序（最新注册的在前）；前端点「累计获得QB」或「点赞次数」表头时，
+     * 传 sortBy=leijihuode_qb / dianzancount 与 sortOrder=asc / desc 走后端排序。
+     * 字段名和排序方向都走白名单，避免把前端参数直接拼进 SQL；相同值再按 userid 倒序保证分页稳定。</p>
      */
     public PageResult users(Map<String, String> params) {
         SqlWhere where = new SqlWhere()
@@ -50,13 +53,21 @@ public class AdminUserService {
         // 注册时间段
         where.dayRange("registertime", ParamUtil.q(params, "registertime1"), ParamUtil.q(params, "registertime2"));
 
+        // 后端排序白名单：只允许这两列，方向只允许 asc / desc
+        String sortBy = ParamUtil.q(params, "sortBy");
+        String orderBy = " ORDER BY registertime DESC, userid DESC";
+        if ("leijihuode_qb".equals(sortBy) || "dianzancount".equals(sortBy)) {
+            String direction = "asc".equalsIgnoreCase(ParamUtil.q(params, "sortOrder")) ? "ASC" : "DESC";
+            orderBy = " ORDER BY " + sortBy + " " + direction + ", userid DESC";
+        }
+
         // 注意：不查询 password 字段（密码哈希不需要给前端看）
-        String columns = "userid, username, showpassword, head, qb, leijihuode_qb, dianzancount, lastdianzantime, "
-                + "loginroot, dianzanroot, chatroot, registertime";
+        String columns = "userid, username, showpassword, head, qb, cfdian, leijihuode_qb, dianzancount, "
+                + "lastdianzantime, loginroot, dianzanroot, chatroot, registertime";
         return dbHelper.queryPage(
                 "SELECT " + columns + " FROM cf2_user" + where.sql(),
                 "SELECT COUNT(*) FROM cf2_user" + where.sql(),
-                " ORDER BY registertime DESC, userid DESC",
+                orderBy,
                 where.params(),
                 ParamUtil.qInt(params, "page"),
                 ParamUtil.qInt(params, "pageSize"));
