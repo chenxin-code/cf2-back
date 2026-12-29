@@ -42,9 +42,6 @@ public class AdminDashboardService {
         result.put("goodsBuyCount", count("cf2_goods_buy"));        // 商城购买记录数
         // 活动数据
         result.put("zhanbuFanpaiCount", count("cf2_zhanbu_fanpai"));              // 占卜翻牌次数
-        Long zhanbuWin = jdbc.queryForObject(
-                "SELECT COALESCE(SUM(zhongjiang_count), 0) FROM cf2_zhanbu", map(), Long.class);
-        result.put("zhanbuWinCount", zhanbuWin == null ? 0L : zhanbuWin);        // 占卜中奖总次数
         result.put("guagualeGuakaCount", count("cf2_guaguale_guaka"));            // 刮刮乐刮卡次数
         result.put("baoxiangKaixiangCount", count("cf2_shengcaibaoxiang_kaixiang")); // 宝箱开箱次数
         result.put("lunhuiChoujiangCount", count("cf2_lunhui_choujiang"));        // 轮回抽奖次数
