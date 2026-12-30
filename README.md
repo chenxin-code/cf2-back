@@ -186,8 +186,8 @@ Session 里：
 | GET | `/api/depot/me` | 我的游戏仓库：`{ cfdian, total, items: [{ item, count, image }] }`（CF点、武器总件数、武器明细；`image` 是武器展示图：商城商品取商品图片，占卜/刮刮乐/轮回抽奖的奖品取固定外链图，都没有时为空字符串；`items` 按价值从高到低排序，价值 = 获得它的期望花费折算成 QB：商城按原价、占卜 1410QB、刮刮乐按积分兑换价折算（传说幽瞳按刮中概率）、轮回按抽中它平均已花的钥匙数 × 10QB，同一把武器多个来源取最便宜的，对不上来源的旧道具算 0 排最后，价值相同保持入库顺序；换算见 `UserService.estimateValue`） |
 | GET | `/api/depot/user/{userid}` | 查看某人的仓库（格式同 `/api/depot/me`） |
 | GET | `/api/chat/info` | 聊天室说明（noticeid=7） |
-| GET | `/api/chat/messages?maxId=0` | 拉取 id > maxId 的聊天消息（旧版「【CDKEY兑换】...」通知消息会被过滤掉不显示；发放消息带 `cdkey` / `redeemed_by` / `redeemed_qb` / `redeemtime`） |
-| GET | `/api/chat/cdkey-status` | 已兑换 CDKEY 状态列表（`[{cdkey, redeemed_by, redeemed_qb, redeemtime}]`），聊天室轮询用来同步「已兑换」标记 |
+| GET | `/api/chat/messages?maxId=0` | 拉取 id > maxId 的聊天消息（旧版「【CDKEY兑换】...」通知消息会被过滤掉不显示；发放消息带 `cdkey` / `redeemed_userid` / `redeemed_by` / `redeemed_head` / `redeemed_qb` / `redeemtime`） |
+| GET | `/api/chat/cdkey-status` | 已兑换 CDKEY 状态列表（`[{cdkey, redeemed_userid, redeemed_by, redeemed_head, redeemed_qb, redeemtime}]`），聊天室轮询用来同步「已兑换」标记 |
 | POST | `/api/chat/send` | 发聊天消息，body `{msg}` |
 
 ### 3. 商城
