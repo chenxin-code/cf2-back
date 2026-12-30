@@ -38,8 +38,9 @@ public class ShopService {
     /**
      * 商城首页数据：全部商品 + 我的 QB/CF点/仓库统计 + 商城告示(noticeid=5)。
      *
-     * <p>商品按价值从高到低排序，价值口径和游戏仓库完全一致（见 UserService.estimateValue）：
-     * 先按 goodsid 升序查出来，算完价值后整体排序；价值相同的（比如同价商品）保持 goodsid 升序。</p>
+     * <p>商品先按品级从高到低排序（传说 &gt; 王者 &gt; 英雄 &gt; 普通），
+     * 同一品级内再按价值从高到低排序，价值口径和游戏仓库完全一致（见 UserService.estimateValue）：
+     * 先按 goodsid 升序查出来，算完价值后整体排序；品级和价值都相同的保持 goodsid 升序。</p>
      */
     public Map<String, Object> shopIndex(Integer userid) {
         List<Map<String, Object>> rows = jdbc.queryForList(
@@ -57,15 +58,21 @@ public class ShopService {
             row.put("grade", WeaponGrade.normalize(grade == null ? null : String.valueOf(grade)));
         }
 
-        // 按价值从高到低排序（Collections.sort 是稳定排序：价值相同的保持上面查出来的 goodsid 顺序）
+        // 先按品级从高到低（传说 > 王者 > 英雄 > 普通），同品级再按价值从高到低；
+        // Collections.sort 是稳定排序：品级和价值都相同的保持上面查出来的 goodsid 顺序
         List<GoodsSortItem> entries = new ArrayList<GoodsSortItem>();
         for (Map<String, Object> row : rows) {
             String goodsname = String.valueOf(row.get("goodsname"));
-            entries.add(new GoodsSortItem(row, UserService.estimateValue(goodsname, goodsValues)));
+            String grade = String.valueOf(row.get("grade"));
+            entries.add(new GoodsSortItem(row, grade, UserService.estimateValue(goodsname, goodsValues)));
         }
         Collections.sort(entries, new Comparator<GoodsSortItem>() {
             @Override
             public int compare(GoodsSortItem a, GoodsSortItem b) {
+                int gradeCompare = Integer.compare(WeaponGrade.rank(b.grade), WeaponGrade.rank(a.grade));
+                if (gradeCompare != 0) {
+                    return gradeCompare;
+                }
                 return Double.compare(b.value, a.value);
             }
         });
@@ -87,13 +94,15 @@ public class ShopService {
         return result;
     }
 
-    /** 商城排序用的一行：goods 是要返回给前端的商品信息，value 是它的 QB 估值 */
+    /** 商城排序用的一行：goods 是要返回给前端的商品信息，grade 是品级（第一排序），value 是它的 QB 估值（第二排序） */
     private static class GoodsSortItem {
         final Map<String, Object> goods;
+        final String grade;
         final double value;
 
-        GoodsSortItem(Map<String, Object> goods, double value) {
+        GoodsSortItem(Map<String, Object> goods, String grade, double value) {
             this.goods = goods;
+            this.grade = grade;
             this.value = value;
         }
     }

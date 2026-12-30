@@ -71,9 +71,10 @@ public class UserService {
      * 商品表里没有同名商品时，再依次按占卜 / 刮刮乐 / 轮回奖池里该武器的固定品级判断，
      * 都对不上（比如旧道具）统一按“英雄”兜底，与需求“剩下的武器品级都是英雄”一致。</p>
      *
-     * <p>列表按“价值”从高到低排序：价值 = 获得它的期望花费（统一折算成 QB），
+     * <p>列表先按品级从高到低排序（传说 &gt; 王者 &gt; 英雄 &gt; 普通），
+     * 同一品级内再按“价值”从高到低排序：价值 = 获得它的期望花费（统一折算成 QB），
      * 同一把武器多个途径都能拿到时取最便宜的那个途径，具体换算见 estimateValue；
-     * 价值相同的（包括都不认识的旧道具，价值按 0 算）保持入库顺序（id 升序）。</p>
+     * 品级和价值都相同的（包括都不认识的旧道具，价值按 0 算）保持入库顺序（id 升序）。</p>
      *
      * @return { cfdian: 当前CF点, total: 武器总件数,
      *           items: [{ item: 'AK47-火麒麟', count: 2, image: 'https://...', grade: '英雄' }, ...] }
@@ -149,13 +150,18 @@ public class UserService {
             vo.put("count", count == null ? 0 : count);
             vo.put("image", image == null ? "" : image);
             vo.put("grade", grade);
-            entries.add(new DepotSortItem(vo, estimateValue(item, goodsValues)));
+            entries.add(new DepotSortItem(vo, grade, estimateValue(item, goodsValues)));
         }
 
-        // 按价值从高到低排序（Collections.sort 是稳定排序：价值相同的保持上面查出来的入库顺序）
+        // 先按品级从高到低（传说 > 王者 > 英雄 > 普通），同品级再按价值从高到低；
+        // Collections.sort 是稳定排序：品级和价值都相同的保持上面查出来的入库顺序
         Collections.sort(entries, new Comparator<DepotSortItem>() {
             @Override
             public int compare(DepotSortItem a, DepotSortItem b) {
+                int gradeCompare = Integer.compare(WeaponGrade.rank(b.grade), WeaponGrade.rank(a.grade));
+                if (gradeCompare != 0) {
+                    return gradeCompare;
+                }
                 return Double.compare(b.value, a.value);
             }
         });
@@ -171,13 +177,15 @@ public class UserService {
         return result;
     }
 
-    /** 仓库排序用的一行：vo 是要返回给前端的武器信息，value 是它的 QB 估值 */
+    /** 仓库排序用的一行：vo 是要返回给前端的武器信息，grade 是品级（第一排序），value 是它的 QB 估值（第二排序） */
     private static class DepotSortItem {
         final Map<String, Object> vo;
+        final String grade;
         final double value;
 
-        DepotSortItem(Map<String, Object> vo, double value) {
+        DepotSortItem(Map<String, Object> vo, String grade, double value) {
             this.vo = vo;
+            this.grade = grade;
             this.value = value;
         }
     }

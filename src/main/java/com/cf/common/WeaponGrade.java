@@ -53,4 +53,22 @@ public final class WeaponGrade {
         String trimmed = grade.trim();
         return VALID.contains(trimmed) ? trimmed : DEFAULT;
     }
+
+    /**
+     * 品级排序权重：数值越大品级越高，普通 0 &lt; 英雄 1 &lt; 王者 2 &lt; 传说 3。
+     * 空值或无法识别的品级先按默认“英雄”处理，和 {@link #normalize(String)} 保持一致。
+     */
+    public static int rank(String grade) {
+        String value = normalize(grade);
+        if (LEGEND.equals(value)) {
+            return 3;
+        }
+        if (KING.equals(value)) {
+            return 2;
+        }
+        if (HERO.equals(value)) {
+            return 1;
+        }
+        return 0;
+    }
 }
