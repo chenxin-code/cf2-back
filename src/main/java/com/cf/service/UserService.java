@@ -200,7 +200,7 @@ public class UserService {
      *   <li>刮刮乐武器：积分兑换价折算（10QB 一张卡、平均一张卡约 0.6 积分 → 1 积分 ≈ 16.67QB）；
      *       传说幽瞳不能兑换，按刮中概率折算 ≈ 45780QB</li>
      *   <li>轮回抽奖奖品：抽中它时平均已花的钥匙数 × 10QB/把（按当前奖池权重精确算，见 LunhuiService）</li>
-     *   <li>哪个来源都对不上（已下架的旧道具 属性变更券 / 交易专用钥匙、后台新加的商品名称等）：0，排最后</li>
+     *   <li>哪个来源都对不上（后台新加的商品名称等）：0，排最后</li>
      * </ul>
      */
     public static double estimateValue(String item, Map<String, Double> goodsValues) {

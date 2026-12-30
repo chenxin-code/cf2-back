@@ -62,8 +62,6 @@ public class LunhuiService {
 
     /** 武器图片外链（腾讯 CDN）：https://.../serial/<武器ID>.png */
     private static final String SERIAL_CDN = "https://mcdn.gtimg.com/bbcdn/cf/serial/";
-    /** 旧版点券类奖品的图片外链（腾讯 CDN），只在仓库里已有的 属性变更券 / 交易专用钥匙 展示时还用到 */
-    private static final String ACT_CDN = "https://game.gtimg.cn/images/actdaoju/cp/a20261113sylyqmcf/";
 
     /** 自选格里的一个候选奖品 */
     private static class Option {
@@ -183,13 +181,6 @@ public class LunhuiService {
 
     /** 按奖品名称查仓库展示用图片外链，找不到返回 null（游戏仓库展示用） */
     public static String imageOf(String name) {
-        // 旧版点券类奖品已从奖池下架，仓库里已有的仍按原来的外链展示
-        if ("属性变更券".equals(name)) {
-            return ACT_CDN + "polc19.png";
-        }
-        if ("交易专用钥匙".equals(name)) {
-            return ACT_CDN + "polc16.png";
-        }
         for (Prize prize : PRIZE_SEED) {
             if (prize.depotItem != null && prize.depotItem.equals(name)) {
                 return prize.image;
