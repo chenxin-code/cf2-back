@@ -364,7 +364,7 @@ CREATE TABLE `cf2_user` (
   `loginroot` tinyint NOT NULL DEFAULT '1' COMMENT '登录权限',
   `qb` mediumint NOT NULL DEFAULT '0' COMMENT '当前QB',
   `cfdian` int NOT NULL DEFAULT '0' COMMENT '当前CF点',
-  `leijihuode_qb` mediumint NOT NULL DEFAULT '0' COMMENT '累计获得QB（点赞是获得QB的唯一渠道）',
+  `leijihuode_qb` mediumint NOT NULL DEFAULT '0' COMMENT '累计获得QB',
   `dianzancount` mediumint NOT NULL DEFAULT '0' COMMENT '点赞次数',
   `lastdianzantime` int NOT NULL DEFAULT '0' COMMENT '上次点赞时间戳',
   `dianzanroot` tinyint NOT NULL DEFAULT '1' COMMENT '点赞权限',

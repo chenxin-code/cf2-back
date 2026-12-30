@@ -56,11 +56,30 @@ public class ChatService {
                 + "CASE WHEN c.userid = -1 THEN NULL ELSE u.head END AS head, "
                 + "c.is_zhanzhang, "
                 + "CASE WHEN " + isCdkeyMessage + " THEN " + cdkeyExpr + " END AS cdkey, "
-                + "k.userid AS redeemed_userid, k.username AS redeemed_by, k.redeemtime AS redeemtime "
+                + "k.userid AS redeemed_userid, k.username AS redeemed_by, "
+                + "k.qb AS redeemed_qb, k.redeemtime AS redeemtime "
                 + "FROM cf2_chat c LEFT JOIN cf2_user u ON c.userid = u.userid "
                 + "LEFT JOIN cf2_cdkey k ON " + isCdkeyMessage + " AND k.cdkey = " + cdkeyExpr + " "
-                + "WHERE c.id > :maxId ORDER BY c.id ASC";
+                // 老版本兑换成功时会往聊天室发一条站长通知「【CDKEY兑换】...」，
+                // 现在不再发送，而且历史里的这类通知也不在聊天列表显示（兑换信息改在「已兑换」悬浮提示里看）
+                + "WHERE c.id > :maxId AND NOT (c.is_zhanzhang = 1 AND c.message LIKE '【CDKEY兑换】%') "
+                + "ORDER BY c.id ASC";
         return jdbc.queryForList(sql, map("maxId", maxId));
+    }
+
+    /**
+     * 已兑换的 CDKEY 状态列表（给聊天室同步「已兑换」标记用）。
+     *
+     * <p>兑换时不再往聊天室发通知消息，所以聊天室每轮轮询除了拉新消息，还会拉一次这个状态，
+     * 把之前已加载的「站长发放 CDKEY」消息补上兑换人、面额和兑换时间。</p>
+     *
+     * @return [{ cdkey, redeemed_by, redeemed_qb, redeemtime }, ...]
+     */
+    public List<Map<String, Object>> redeemedCdkeys() {
+        return jdbc.queryForList(
+                "SELECT cdkey, username AS redeemed_by, qb AS redeemed_qb, redeemtime "
+                        + "FROM cf2_cdkey WHERE userid IS NOT NULL",
+                map());
     }
 
     /**

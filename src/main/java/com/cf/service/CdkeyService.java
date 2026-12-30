@@ -28,7 +28,8 @@ import static com.cf.common.ParamUtil.map;
  *   <li>面额只能选 100~1000QB（100 的整数倍）</li>
  *   <li>生成后自动以“站长”身份把 CDKEY 发到聊天室（调用 ChatService.sendAdminMessage）</li>
  *   <li>一枚 CDKEY 只能兑换一次（先到先得）</li>
- *   <li>兑换成功后 QB 立即到账，并自动以“站长”身份在聊天室通知兑换结果</li>
+ *   <li>兑换成功后 QB 立即到账；不再往聊天室发兑换通知消息，改为前端聊天室轮询已兑换状态，
+ *       把兑换人 / 面额 / CDKEY 放在「已兑换」标记的悬浮提示里显示</li>
  * </ol>
  *
  * <p>数据都存在 cf2_cdkey 表里：生成时插入一行（userid / redeemtime 为 NULL），
@@ -152,11 +153,9 @@ public class CdkeyService {
         Integer leijiQb = jdbc.queryForObject("SELECT leijihuode_qb FROM cf2_user WHERE userid = :userid",
                 map("userid", userid), Integer.class);
 
-        // 6. 以站长身份在聊天室通知兑换结果（同样在本事务里：通知失败则兑换整体回滚）
-        //    消息里带上具体 CDKEY，方便玩家核对是哪一枚被兑换了
-        chatService.sendAdminMessage("【CDKEY兑换】玩家「" + username + "」成功兑换 " + qb + "QB CDKEY："
-                + cdkey + "，QB已到账！");
-
+        // 6. 不再往聊天室发送「【CDKEY兑换】...」通知消息：
+        //    聊天室通过 /api/chat/cdkey-status 同步兑换状态，鼠标悬浮在发放消息的「已兑换」上时
+        //    才显示兑换人、面额和具体 CDKEY，避免聊天记录被兑换通知刷屏。
         Map<String, Object> result = new LinkedHashMap<String, Object>();
         result.put("cdkey", cdkey);
         result.put("qb", qb);

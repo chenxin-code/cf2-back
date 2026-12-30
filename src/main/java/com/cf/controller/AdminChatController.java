@@ -34,6 +34,12 @@ public class AdminChatController {
         return Result.ok(chatService.messages(maxId == null ? 0L : maxId));
     }
 
+    /** 已兑换的 CDKEY 状态：GET /api/admin/chat/cdkey-status（与前台聊天室共用一套查询） */
+    @GetMapping("/cdkey-status")
+    public Result<List<Map<String, Object>>> cdkeyStatus() {
+        return Result.ok(chatService.redeemedCdkeys());
+    }
+
     /** 站长发送聊天消息：POST /api/admin/chat/send  { msg } */
     @PostMapping("/send")
     public Result<Object> send(@RequestBody Map<String, Object> body) {

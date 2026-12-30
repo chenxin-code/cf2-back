@@ -186,7 +186,8 @@ Session 里：
 | GET | `/api/depot/me` | 我的游戏仓库：`{ cfdian, total, items: [{ item, count, image }] }`（CF点、武器总件数、武器明细；`image` 是武器展示图：商城商品取商品图片，占卜/刮刮乐/轮回抽奖的奖品取固定外链图，都没有时为空字符串；`items` 按价值从高到低排序，价值 = 获得它的期望花费折算成 QB：商城按原价、占卜 1410QB、刮刮乐按积分兑换价折算（传说幽瞳按刮中概率）、轮回按抽中它平均已花的钥匙数 × 10QB，同一把武器多个来源取最便宜的，对不上来源的旧道具算 0 排最后，价值相同保持入库顺序；换算见 `UserService.estimateValue`） |
 | GET | `/api/depot/user/{userid}` | 查看某人的仓库（格式同 `/api/depot/me`） |
 | GET | `/api/chat/info` | 聊天室说明（noticeid=7） |
-| GET | `/api/chat/messages?maxId=0` | 拉取 id > maxId 的聊天消息 |
+| GET | `/api/chat/messages?maxId=0` | 拉取 id > maxId 的聊天消息（旧版「【CDKEY兑换】...」通知消息会被过滤掉不显示；发放消息带 `cdkey` / `redeemed_by` / `redeemed_qb` / `redeemtime`） |
+| GET | `/api/chat/cdkey-status` | 已兑换 CDKEY 状态列表（`[{cdkey, redeemed_by, redeemed_qb, redeemtime}]`），聊天室轮询用来同步「已兑换」标记 |
 | POST | `/api/chat/send` | 发聊天消息，body `{msg}` |
 
 ### 3. 商城
@@ -249,7 +250,7 @@ Session 里：
 
 | 方法 | 路径 | 说明 |
 |---|---|---|
-| POST | `/api/cdkey/redeem` | 凭 CDKEY 兑换 QB，body `{cdkey}`。CDKEY 大小写 / 横线 / 空格不敏感；一枚只能兑换一次，先到先得（会被抢时提示“手慢了！这枚CDKEY已经被兑换过了!”）。成功后返回 `{cdkey, qb, myQb, leijiQb, redeemtime}`，QB 立即到账，并自动以站长身份在聊天室通知结果 |
+| POST | `/api/cdkey/redeem` | 凭 CDKEY 兑换 QB，body `{cdkey}`。CDKEY 大小写 / 横线 / 空格不敏感；一枚只能兑换一次，先到先得（会被抢时提示“手慢了！这枚CDKEY已经被兑换过了!”）。成功后返回 `{cdkey, qb, myQb, leijiQb, redeemtime}`，QB 立即到账；不再往聊天室发送兑换通知消息，兑换信息改为鼠标悬浮在发放消息的「已兑换」标记上时显示 |
 
 ### 9. 后台管理（需要管理员登录，路径都在 `/api/admin/**` 下）
 
@@ -290,7 +291,8 @@ Session 里：
 | POST | `/api/admin/cdkey/generate` | 生成 CDKEY，body `{qb}`（100~1000，100 的整数倍）。生成后自动以站长身份发到聊天室；返回 `{id, cdkey, qb, generatetime}` |
 | GET | `/api/admin/records/cdkeyGenerate` | CDKEY 生成记录（cdkey、qb、status=未兑换/已兑换、username、userid、generatetime1/2、id、page） |
 | GET | `/api/admin/records/cdkeyRedeem` | CDKEY 兑换记录（只看已兑换的：cdkey、qb、username、userid、redeemtime1/2、id、page） |
-| GET | `/api/admin/chat/messages?maxId=0` | 后台拉聊天消息 |
+| GET | `/api/admin/chat/messages?maxId=0` | 后台拉聊天消息（与前台同一套查询） |
+| GET | `/api/admin/chat/cdkey-status` | 后台已兑换 CDKEY 状态列表（同 `/api/chat/cdkey-status`） |
 | POST | `/api/admin/chat/send` | 站长发言（不经过敏感词过滤），body `{msg}` |
 | GET | `/api/admin/notices` | 公告列表 |
 | POST | `/api/admin/notices/update` | 修改公告，body `{noticeid, content}` |

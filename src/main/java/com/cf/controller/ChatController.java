@@ -45,6 +45,15 @@ public class ChatController {
         return Result.ok(chatService.messages(maxId == null ? 0L : maxId));
     }
 
+    /**
+     * 已兑换的 CDKEY 状态：GET /api/chat/cdkey-status
+     * 聊天室轮询时用来把已加载的 CDKEY 发放消息补上「已兑换」标记（不再发兑换通知消息）。
+     */
+    @GetMapping("/cdkey-status")
+    public Result<List<Map<String, Object>>> cdkeyStatus() {
+        return Result.ok(chatService.redeemedCdkeys());
+    }
+
     /** 发送聊天消息：POST /api/chat/send  { msg } */
     @PostMapping("/send")
     public Result<Object> send(@RequestBody Map<String, Object> body, HttpSession session) {
