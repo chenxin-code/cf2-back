@@ -83,6 +83,7 @@ cf2-back/
      cd D:/web/cf2-back
      "C:/Program Files/MySQL/MySQL Server 8.0/bin/mysql.exe" -u root --default-character-set=utf8mb3 < cf2.sql
      ```
+     - **已有旧版 `cf2` 库升级**：旧库没有 `cf2_goods.grade`（品级）列，部署新版后端前需要先执行 `ALTER TABLE cf2_goods ADD COLUMN grade varchar(10) NOT NULL DEFAULT '英雄' COMMENT '品级（普通/英雄/王者/传说）' AFTER number;`，再按活动规则回填已有商品品级（普通：`毛瑟-天秤座`、`M240B-苍雷`；传说：`传说幽瞳`及轮回传说武器组；王者：轮回王者武器组；其余保持默认 `英雄`）；全新导入 `cf2.sql` 的库已包含该列，不需要执行。
 2. **JDK 8**：`D:/Java/jdk1.8.0_191`
 3. **Maven 3.8.8**：`D:/apache-maven-3.8.8`
 4. 依赖已经在本地 Maven 仓库（`C:/Users/54027/.m2/repository`）里缓存好了，第一次构建即使断网也能用离线方式跑。
@@ -183,8 +184,8 @@ Session 里：
 | POST | `/api/home/dianzan` | 点赞（每分钟 1 次，随机 10~100 QB，首赞 100QB） |
 | GET | `/api/home/dianzan/records?page=` | 我的点赞记录 |
 | GET | `/api/user/stats` | 个人统计（QB、CF点、累计获得、点赞数等） |
-| GET | `/api/depot/me` | 我的游戏仓库：`{ cfdian, total, items: [{ item, count, image }] }`（CF点、武器总件数、武器明细；`image` 是武器展示图：商城商品取商品图片，占卜/刮刮乐/轮回抽奖的奖品取固定外链图，都没有时为空字符串；`items` 按价值从高到低排序，价值 = 获得它的期望花费折算成 QB：商城按原价、占卜 1410QB、刮刮乐按积分兑换价折算（传说幽瞳按刮中概率）、轮回按抽中它平均已花的钥匙数 × 10QB，同一把武器多个来源取最便宜的，对不上来源的旧道具算 0 排最后，价值相同保持入库顺序；换算见 `UserService.estimateValue`） |
-| GET | `/api/depot/user/{userid}` | 查看某人的仓库（格式同 `/api/depot/me`） |
+| GET | `/api/depot/me` | 我的游戏仓库：`{ cfdian, total, items: [{ item, count, image, grade }] }`（CF点、武器总件数、武器明细；`image` 是武器展示图：商城商品取商品图片，占卜/刮刮乐/轮回抽奖的奖品取固定外链图，都没有时为空字符串；`grade` 是武器品级：`普通` / `英雄` / `王者` / `传说`，优先级为商城商品表 `cf2_goods.grade`（后台可改）→ 占卜/刮刮乐/轮回活动固定规则 → 默认 `英雄`；`items` 按价值从高到低排序，价值 = 获得它的期望花费折算成 QB：商城按原价、占卜 1410QB、刮刮乐按积分兑换价折算（传说幽瞳按刮中概率）、轮回按抽中它平均已花的钥匙数 × 10QB，同一把武器多个来源取最便宜的，对不上来源的旧道具算 0 排最后，价值相同保持入库顺序；换算见 `UserService.estimateValue`） |
+| GET | `/api/depot/user/{userid}` | 查看某人的仓库（格式同 `/api/depot/me`，同样带 `grade`） |
 | GET | `/api/chat/info` | 聊天室说明（noticeid=7） |
 | GET | `/api/chat/messages?maxId=0` | 拉取 id > maxId 的聊天消息（旧版「【CDKEY兑换】...」通知消息会被过滤掉不显示；发放消息带 `cdkey` / `redeemed_userid` / `redeemed_by` / `redeemed_head` / `redeemed_qb` / `redeemtime`） |
 | GET | `/api/chat/cdkey-status` | 已兑换 CDKEY 状态列表（`[{cdkey, redeemed_userid, redeemed_by, redeemed_head, redeemed_qb, redeemtime}]`），聊天室轮询用来同步「已兑换」标记 |
@@ -194,7 +195,7 @@ Session 里：
 
 | 方法 | 路径 | 说明 |
 |---|---|---|
-| GET | `/api/shop` | 商品列表 + 我的 QB / CF点（商品按价值从高到低排序，价值口径同游戏仓库、见 `UserService.estimateValue`，价值相同保持 goodsid 升序） |
+| GET | `/api/shop` | 商品列表 + 我的 QB / CF点（商品按价值从高到低排序，价值口径同游戏仓库、见 `UserService.estimateValue`，价值相同保持 goodsid 升序；每件商品带 `grade` 品级，空值/非法值统一兜底为 `英雄`） |
 | POST | `/api/shop/buy` | 购买，body `{goodsid, payType: "qb" \| "cfdian"}` |
 | GET | `/api/shop/records?page=` | 我的购买记录 |
 
@@ -202,9 +203,9 @@ Session 里：
 
 | 方法 | 路径 | 说明 |
 |---|---|---|
-| GET | `/api/zhanbu` | 页面数据（占卜球数量、QB/CF点、仓库、公告、7 把武器配置） |
+| GET | `/api/zhanbu` | 页面数据（占卜球数量、QB/CF点、仓库、公告、7 把武器配置；每把武器 `grade` 固定为 `英雄`） |
 | POST | `/api/zhanbu/buy` | 买占卜球，body `{qb: 10\|100}`（10QB=1 个，100QB=11 个） |
-| POST | `/api/zhanbu/fanpai` | 翻牌，body `{weapon, card}`（card 为 1/2/3） |
+| POST | `/api/zhanbu/fanpai` | 翻牌，body `{weapon, card}`（card 为 1/2/3）；返回的 `weaponGrade` 固定为 `英雄`，三张牌里的武器也带 `grade: "英雄"` |
 | GET | `/api/zhanbu/records?page=` | 我的翻牌记录 |
 | GET | `/api/zhanbu/buyRecords?page=` | 我的购买占卜球记录 |
 | GET | `/api/zhanbu/gonggao` | 中奖公告 |
@@ -213,9 +214,9 @@ Session 里：
 
 | 方法 | 路径 | 说明 |
 |---|---|---|
-| GET | `/api/guaguale` | 页面数据（积分、刮刮卡、武器规则、兑换配置） |
+| GET | `/api/guaguale` | 页面数据（积分、刮刮卡、武器规则、兑换配置；每把武器带 `grade`：`传说幽瞳`=`传说`，其余=`英雄`） |
 | POST | `/api/guaguale/pay` | 充值，body `{qb: 10\|100}`（得 CF点 + 刮刮卡） |
-| POST | `/api/guaguale/guaka` | 刮卡，body `{obj}`（武器 key，如 `sishen`） |
+| POST | `/api/guaguale/guaka` | 刮卡，body `{obj}`（武器 key，如 `sishen`）；返回的 `weaponGrade` 与 `record` 对应武器品级（`传说幽瞳`=`传说`，其余=`英雄`） |
 | POST | `/api/guaguale/exchange` | 积分兑换，body `{key}` |
 | GET | `/api/guaguale/records/chongzhi?page=` | 充值记录 |
 | GET | `/api/guaguale/records/guaka?page=` | 刮卡记录 |
@@ -237,7 +238,7 @@ Session 里：
 
 | 方法 | 路径 | 说明 |
 |---|---|---|
-| GET | `/api/lunhui` | 页面数据（棋盘 16 格 `cells`、钥匙 `yaoshi`、累计消费 `spend`、本轮已抽 `drawCount`、每抽消耗 `costLadder`、我的 QB/CF点、公告） |
+| GET | `/api/lunhui` | 页面数据（棋盘 16 格 `cells`、钥匙 `yaoshi`、累计消费 `spend`、本轮已抽 `drawCount`、每抽消耗 `costLadder`、我的 QB/CF点、公告）；每格带 `grade`：`毛瑟-天秤座` / `M240B-苍雷`=`普通`，王者自选格及候选项=`王者`，传说自选格及候选项=`传说`，其余固定武器=`英雄`，CF点格为空串；抽奖返回的 `winner` 也带品级，自选候选项 `options` 带该组品级 |
 | POST | `/api/lunhui/buy` | 买钥匙，body `{qb: 10\|100}`（10QB=1 把，100QB=11 把）；记录写入 `cf2_lunhui_goumai` |
 | POST | `/api/lunhui/pick` | 自选格选武器，body `{slot: 1\|2, pickId}`（1=王者武器、2=传说武器；该格已抽中后不能更换） |
 | POST | `/api/lunhui/draw` | 抽奖：两个自选格都选好才能抽；每抽消耗钥匙 2、2、4、6、12、18、26、42、68、88、112、158、198、266、326、400 把（参考 CF 通行证轮回档位）；后端按剩余奖池权重随机，抽中即出池；奖品是武器时直接存入 `cf2_depot`，是 CF点 时直接充入 `cf2_user.cfdian`，消耗记入 `cf2_lunhui_choujiang`（抽中王者武器或传说武器时 `is_gonggao=1` 写入中奖公告）；返回最新页面数据 + `winner`（含 `cfdian` 金额，武器为 0）、`cost`、`gonggao`、`finished` |
@@ -271,8 +272,8 @@ Session 里：
 | GET | `/api/admin/baoxiang` | 宝箱用户数据（筛选：username、userid、is_zhongjiang） |
 | GET | `/api/admin/lunhui` | 轮回抽奖用户数据（筛选：username、userid、status=进行中\|已抽完） |
 | GET | `/api/admin/goods` | 商品列表（可选 `?keyword=` 按商品名称模糊搜索） |
-| POST | `/api/admin/goods/create` | 新增商品，body `{goodsname, qb, cfdian, zhekou, desc, logo, number}`。`goodsname` 随便起名不受限制，买家购买后就是往仓库加一件同名的武器（`cf2_depot.item = goodsname`）；`logo` 存图片链接（`http(s)://` 或 `/` 开头），`cfdian` 为 100 的整数倍 |
-| POST | `/api/admin/goods/update` | 编辑商品，body 同新增再加 `goodsid` |
+| POST | `/api/admin/goods/create` | 新增商品，body `{goodsname, qb, cfdian, zhekou, desc, logo, number, grade}`。`goodsname` 随便起名不受限制，买家购买后就是往仓库加一件同名的武器（`cf2_depot.item = goodsname`）；`logo` 存图片链接（`http(s)://` 或 `/` 开头），`cfdian` 为 100 的整数倍；`grade` 可选，取值 `普通` / `英雄` / `王者` / `传说`，不传默认 `英雄`，传其它值报错 `品级只能是普通、英雄、王者或传说` |
+| POST | `/api/admin/goods/update` | 编辑商品，body 同新增再加 `goodsid`（同样支持并校验 `grade`；同名商品的游戏仓库武器品级以商品表 `grade` 为准） |
 | POST | `/api/admin/goods/delete` | 删除商品，body `{goodsid}` |
 | POST | `/api/admin/goods/zhekou` | 改折扣，body `{goodsid, zhekou: 8\|9\|10}` |
 | POST | `/api/admin/goods/jinhuo` | 进货，body `{goodsid, x}` |

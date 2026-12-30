@@ -2,6 +2,7 @@ package com.cf.service;
 
 import com.cf.common.BizException;
 import com.cf.common.ParamUtil;
+import com.cf.common.WeaponGrade;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Service;
@@ -37,14 +38,14 @@ public class AdminGoodsService {
     /**
      * 新增商品。
      *
-     * @param body 前端提交的商品表单（goodsname / qb / cfdian / zhekou / desc / logo / number）
+     * @param body 前端提交的商品表单（goodsname / qb / cfdian / zhekou / desc / logo / number / grade）
      * @return 成功提示语，例如“新增商品「火麒麟」成功！”
      */
     @Transactional
     public String create(Map<String, Object> body) {
         Map<String, Object> form = validateForm(body);
-        jdbc.update("INSERT INTO cf2_goods (goodsname, qb, cfdian, zhekou, `desc`, logo, number) "
-                        + "VALUES (:goodsname, :qb, :cfdian, :zhekou, :desc, :logo, :number)",
+        jdbc.update("INSERT INTO cf2_goods (goodsname, qb, cfdian, zhekou, `desc`, logo, number, grade) "
+                        + "VALUES (:goodsname, :qb, :cfdian, :zhekou, :desc, :logo, :number, :grade)",
                 form);
         return "新增商品「" + form.get("goodsname") + "」成功！";
     }
@@ -72,8 +73,8 @@ public class AdminGoodsService {
 
         form.put("goodsid", goodsid);
         jdbc.update("UPDATE cf2_goods SET goodsname = :goodsname, qb = :qb, "
-                        + "cfdian = :cfdian, zhekou = :zhekou, `desc` = :desc, logo = :logo, number = :number "
-                        + "WHERE goodsid = :goodsid",
+                        + "cfdian = :cfdian, zhekou = :zhekou, `desc` = :desc, logo = :logo, number = :number, "
+                        + "grade = :grade WHERE goodsid = :goodsid",
                 form);
         return "修改商品「" + form.get("goodsname") + "」成功！";
     }
@@ -249,7 +250,16 @@ public class AdminGoodsService {
             throw new BizException("库存需为 0~255 的整数");
         }
 
+        // 品级：普通 / 英雄 / 王者 / 传说；没传（老客户端）时默认“英雄”，传了非法值直接提示
+        String grade = ParamUtil.str(body, "grade");
+        grade = grade == null ? "" : grade.trim();
+        if (grade.isEmpty()) {
+            grade = WeaponGrade.DEFAULT;
+        } else if (!WeaponGrade.isValid(grade)) {
+            throw new BizException("品级只能是普通、英雄、王者或传说");
+        }
+
         return map("goodsname", goodsname, "qb", qb, "cfdian", cfdian,
-                "zhekou", zhekou, "desc", desc, "logo", logo, "number", number);
+                "zhekou", zhekou, "desc", desc, "logo", logo, "number", number, "grade", grade);
     }
 }

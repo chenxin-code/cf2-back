@@ -5,6 +5,7 @@ import com.cf.common.DbHelper;
 import com.cf.common.PageResult;
 import com.cf.common.ParamUtil;
 import com.cf.common.TimeUtil;
+import com.cf.common.WeaponGrade;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Service;
@@ -65,12 +66,17 @@ public class UserService {
      * <p>每件武器顺带查出展示图片 image：商城商品用 cf2_goods.logo，
      * 占卜 / 刮刮乐 / 轮回抽奖的奖品用各自固定的外链图片，都对不上时为空字符串（前端用文字兜底）。</p>
      *
+     * <p>每件武器还会返回品级 grade（普通 / 英雄 / 王者 / 传说），前端仓库按品级显示不同背景色。
+     * 品级取值优先级：优先用商城商品表 cf2_goods.grade（后台可以给每个商品单独设置品级），
+     * 商品表里没有同名商品时，再依次按占卜 / 刮刮乐 / 轮回奖池里该武器的固定品级判断，
+     * 都对不上（比如旧道具）统一按“英雄”兜底，与需求“剩下的武器品级都是英雄”一致。</p>
+     *
      * <p>列表按“价值”从高到低排序：价值 = 获得它的期望花费（统一折算成 QB），
      * 同一把武器多个途径都能拿到时取最便宜的那个途径，具体换算见 estimateValue；
      * 价值相同的（包括都不认识的旧道具，价值按 0 算）保持入库顺序（id 升序）。</p>
      *
      * @return { cfdian: 当前CF点, total: 武器总件数,
-     *           items: [{ item: 'AK47-火麒麟', count: 2, image: 'https://...' }, ...] }
+     *           items: [{ item: 'AK47-火麒麟', count: 2, image: 'https://...', grade: '英雄' }, ...] }
      */
     public Map<String, Object> getDepot(Integer userid) {
         List<Map<String, Object>> users = jdbc.queryForList(
@@ -83,8 +89,10 @@ public class UserService {
         // 商城商品名 → 商品图片链接（没填链接的商品不放进来）；商品名 → 商标价（折算成 QB，仓库排序算价值用）
         Map<String, String> goodsLogos = new HashMap<String, String>();
         Map<String, Double> goodsValues = new HashMap<String, Double>();
+        // 商城商品名 → 后台设置的品级（合法值已整理，空值按英雄兜底）
+        Map<String, String> goodsGrades = new HashMap<String, String>();
         for (Map<String, Object> goods : jdbc.queryForList(
-                "SELECT goodsname, logo, qb, cfdian FROM cf2_goods", map())) {
+                "SELECT goodsname, logo, qb, cfdian, grade FROM cf2_goods", map())) {
             String goodsname = String.valueOf(goods.get("goodsname"));
             Object logo = goods.get("logo");
             if (logo != null && !String.valueOf(logo).trim().isEmpty()) {
@@ -94,6 +102,8 @@ public class UserService {
             double qb = goods.get("qb") == null ? 0 : ((Number) goods.get("qb")).doubleValue();
             double dian = goods.get("cfdian") == null ? 0 : ((Number) goods.get("cfdian")).doubleValue() / 100;
             goodsValues.put(goodsname, Math.min(qb, dian));
+            Object grade = goods.get("grade");
+            goodsGrades.put(goodsname, WeaponGrade.normalize(grade == null ? null : String.valueOf(grade)));
         }
 
         // 只取数量大于 0 的武器：先按入库顺序（id 升序）查出来，算完价值后再整体按价值从高到低排
@@ -119,10 +129,26 @@ public class UserService {
                 image = LunhuiService.imageOf(item);
             }
 
+            // 复杂度顺序解析品级：商品表优先（后台可改），其次各活动奖池固定规则，最后默认英雄
+            String grade = goodsGrades.get(item);
+            if (grade == null) {
+                grade = ZhanbuService.gradeOf(item);
+            }
+            if (grade == null) {
+                grade = GuagualeService.gradeOf(item);
+            }
+            if (grade == null) {
+                grade = LunhuiService.gradeOf(item);
+            }
+            if (grade == null) {
+                grade = WeaponGrade.DEFAULT;
+            }
+
             Map<String, Object> vo = new LinkedHashMap<String, Object>();
             vo.put("item", item);
             vo.put("count", count == null ? 0 : count);
             vo.put("image", image == null ? "" : image);
+            vo.put("grade", grade);
             entries.add(new DepotSortItem(vo, estimateValue(item, goodsValues)));
         }
 

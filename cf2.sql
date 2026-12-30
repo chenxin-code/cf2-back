@@ -6,7 +6,8 @@
 --     登录不需要账号，密码改在 application.yml 的 cf.admin-password 里配置），其中：
 --       · cf2_depot 重设计为游戏仓库表：一个用户的一种武器占一行（userid / item / count），不再固定 43 个武器列；
 --         原 cf2_depot.cfdian 挪到了 cf2_user.cfdian
---       · cf2_goods 去掉了 depot_name 列（商品名称不再受仓库限制，购买后按商品名称原样发放），logo 加宽为 varchar(500) 存图片链接
+--       · cf2_goods 去掉了 depot_name 列（商品名称不再受仓库限制，购买后按商品名称原样发放），logo 加宽为 varchar(500) 存图片链接，
+--         grade 存商品品级（普通 / 英雄 / 王者 / 传说，默认英雄，后台商品页可修改）
 --   - 4 张新项目新增表（老库没有）：
 --       · cf2_cdkey（CDKEY 生成与兑换记录）
 --       · cf2_lunhui / cf2_lunhui_goumai / cf2_lunhui_choujiang（轮回抽奖用户数据、购买记录、中奖记录）
@@ -131,6 +132,7 @@ CREATE TABLE `cf2_goods` (
   `desc` longtext NOT NULL COMMENT '描述',
   `logo` varchar(500) NOT NULL DEFAULT '' COMMENT '图片链接',
   `number` tinyint unsigned NOT NULL COMMENT '库存量',
+  `grade` varchar(10) NOT NULL DEFAULT '英雄' COMMENT '品级（普通/英雄/王者/传说）',
   PRIMARY KEY (`goodsid`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 /*!40101 SET character_set_client = @saved_cs_client */;

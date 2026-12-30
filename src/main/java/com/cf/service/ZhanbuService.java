@@ -4,6 +4,7 @@ import com.cf.common.BizException;
 import com.cf.common.DbHelper;
 import com.cf.common.PageResult;
 import com.cf.common.TimeUtil;
+import com.cf.common.WeaponGrade;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Service;
@@ -80,6 +81,19 @@ public class ZhanbuService {
         return null;
     }
 
+    /**
+     * 按武器全名查品级，找不到返回 null（游戏仓库决定背景色用）。
+     * 需求：占卜翻牌里的所有武器品级都是“英雄”。
+     */
+    public static String gradeOf(String name) {
+        for (Weapon weapon : WEAPONS.values()) {
+            if (weapon.name.equals(name)) {
+                return WeaponGrade.HERO;
+            }
+        }
+        return null;
+    }
+
     /** 一个占卜球的标价：10QB（100QB 买 11 个是打包优惠，各把武器都一样，不影响价值排序） */
     private static final double BALL_QB = 10;
 
@@ -109,7 +123,7 @@ public class ZhanbuService {
         return rows.get(0);
     }
 
-    /** 把 7 把武器整理成前端好用的列表（key、武器全名、图片外链地址） */
+    /** 把 7 把武器整理成前端好用的列表（key、武器全名、图片外链地址、品级） */
     private List<Map<String, Object>> weaponList() {
         List<Map<String, Object>> list = new ArrayList<Map<String, Object>>();
         for (Map.Entry<String, Weapon> e : WEAPONS.entrySet()) {
@@ -117,6 +131,8 @@ public class ZhanbuService {
             item.put("key", e.getKey());
             item.put("name", e.getValue().name);
             item.put("image", e.getValue().image);
+            // 占卜翻牌的所有武器固定为“英雄”品级
+            item.put("grade", WeaponGrade.HERO);
             list.add(item);
         }
         return list;
@@ -311,6 +327,7 @@ public class ZhanbuService {
         result.put("win", win);
         result.put("weaponKey", weaponKey);
         result.put("weaponName", weaponName);
+        result.put("weaponGrade", WeaponGrade.HERO);
         result.put("chosenCard", card);
         result.put("weaponCard", weaponCard);
         result.put("resultText", resultText);
@@ -334,6 +351,7 @@ public class ZhanbuService {
         card.put("key", key);
         card.put("name", weapon.name);
         card.put("image", weapon.image);
+        card.put("grade", WeaponGrade.HERO);
         return card;
     }
 

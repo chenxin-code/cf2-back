@@ -4,6 +4,7 @@ import com.cf.common.BizException;
 import com.cf.common.DbHelper;
 import com.cf.common.PageResult;
 import com.cf.common.TimeUtil;
+import com.cf.common.WeaponGrade;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Service;
@@ -62,14 +63,17 @@ public class GuagualeService {
         final boolean special;
         /** 前端展示用图片（腾讯 CDN 外链，透明底 675×300 横图） */
         final String image;
+        /** 品级：传说幽瞳为“传说”，其余都是“英雄” */
+        final String grade;
 
-        Rule(String name, Integer[] hitArr, int bigJifen, int exchangeCost, boolean special, String image) {
+        Rule(String name, Integer[] hitArr, int bigJifen, int exchangeCost, boolean special, String image, String grade) {
             this.name = name;
             this.hits = new HashSet<Integer>(Arrays.asList(hitArr));
             this.bigJifen = bigJifen;
             this.exchangeCost = exchangeCost;
             this.special = special;
             this.image = image;
+            this.grade = grade;
         }
     }
 
@@ -77,12 +81,12 @@ public class GuagualeService {
     private static final Map<String, Rule> RULES = new LinkedHashMap<String, Rule>();
 
     static {
-        RULES.put("sishen", new Rule("M4A1-死神", new Integer[]{555, 666}, 10, 98, false, "https://mcdn.gtimg.com/bbcdn/cf/serial/C0988.png"));
-        RULES.put("wuying", new Rule("AK47-无影", new Integer[]{555, 666}, 10, 98, false, "https://mcdn.gtimg.com/bbcdn/cf/serial/C0703.png"));
-        RULES.put("tianlong", new Rule("AWM-天龙", new Integer[]{555, 666, 777}, 5, 80, false, "https://mcdn.gtimg.com/bbcdn/cf/serial/C0437.png"));
-        RULES.put("tulong", new Rule("屠龙", new Integer[]{555, 666, 777, 888}, 3, 60, false, "https://mcdn.gtimg.com/bbcdn/cf/serial/C0548.png"));
-        RULES.put("xiuluo", new Rule("沙鹰-修罗", new Integer[]{555, 666, 777, 888}, 5, 50, false, "https://mcdn.gtimg.com/bbcdn/cf/serial/C0627.png"));
-        RULES.put("chuanshuoyoutong", new Rule("传说幽瞳", new Integer[]{555, 666}, 10, 0, true, "https://mcdn.gtimg.com/bbcdn/cf/serial/C6480.png"));
+        RULES.put("sishen", new Rule("M4A1-死神", new Integer[]{555, 666}, 10, 98, false, "https://mcdn.gtimg.com/bbcdn/cf/serial/C0988.png", WeaponGrade.HERO));
+        RULES.put("wuying", new Rule("AK47-无影", new Integer[]{555, 666}, 10, 98, false, "https://mcdn.gtimg.com/bbcdn/cf/serial/C0703.png", WeaponGrade.HERO));
+        RULES.put("tianlong", new Rule("AWM-天龙", new Integer[]{555, 666, 777}, 5, 80, false, "https://mcdn.gtimg.com/bbcdn/cf/serial/C0437.png", WeaponGrade.HERO));
+        RULES.put("tulong", new Rule("屠龙", new Integer[]{555, 666, 777, 888}, 3, 60, false, "https://mcdn.gtimg.com/bbcdn/cf/serial/C0548.png", WeaponGrade.HERO));
+        RULES.put("xiuluo", new Rule("沙鹰-修罗", new Integer[]{555, 666, 777, 888}, 5, 50, false, "https://mcdn.gtimg.com/bbcdn/cf/serial/C0627.png", WeaponGrade.HERO));
+        RULES.put("chuanshuoyoutong", new Rule("传说幽瞳", new Integer[]{555, 666}, 10, 0, true, "https://mcdn.gtimg.com/bbcdn/cf/serial/C6480.png", WeaponGrade.LEGEND));
     }
 
     /** 按武器全名查图片外链，找不到返回 null（游戏仓库展示用） */
@@ -90,6 +94,19 @@ public class GuagualeService {
         for (Rule rule : RULES.values()) {
             if (rule.name.equals(name)) {
                 return rule.image;
+            }
+        }
+        return null;
+    }
+
+    /**
+     * 按武器全名查品级，找不到返回 null（游戏仓库决定背景色用）。
+     * 需求：刮刮乐除了“传说幽瞳”是“传说”，其它都是“英雄”。
+     */
+    public static String gradeOf(String name) {
+        for (Rule rule : RULES.values()) {
+            if (rule.name.equals(name)) {
+                return rule.grade;
             }
         }
         return null;
@@ -164,6 +181,7 @@ public class GuagualeService {
             item.put("exchangeCost", r.exchangeCost);
             item.put("canExchange", r.exchangeCost > 0);
             item.put("image", r.image);
+            item.put("grade", r.grade);
             list.add(item);
         }
         return list;
@@ -364,6 +382,7 @@ public class GuagualeService {
         result.put("weaponWin", weaponWin);
         result.put("weaponKey", obj);
         result.put("weaponName", rule.name);
+        result.put("weaponGrade", rule.grade);
         result.put("record", record);
         result.put("guaguale", getGuaguale(userid, false));
         result.put("myQb", jdbc.queryForObject(

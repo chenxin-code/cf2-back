@@ -4,6 +4,7 @@ import com.cf.common.BizException;
 import com.cf.common.DbHelper;
 import com.cf.common.PageResult;
 import com.cf.common.TimeUtil;
+import com.cf.common.WeaponGrade;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Service;
@@ -77,14 +78,16 @@ public class LunhuiService {
         }
     }
 
-    /** 自选格分组：name 组名，weight 这一格的概率权重（挂在格子上，不随选择变化） */
+    /** 自选格分组：name 组名，grade 这一组武器的品级，weight 这一格的概率权重（挂在格子上，不随选择变化） */
     private static class TopGroup {
         final String name;
+        final String grade;
         final double weight;
         final List<Option> options;
 
-        TopGroup(String name, double weight, Option... options) {
+        TopGroup(String name, String grade, double weight, Option... options) {
             this.name = name;
+            this.grade = grade;
             this.weight = weight;
             this.options = Arrays.asList(options);
         }
@@ -99,8 +102,10 @@ public class LunhuiService {
         final double weight;
         final String image;
         final int cfdian;
+        /** 武器品级；CF点奖品为 null（不是武器，前端不展示品级） */
+        final String grade;
 
-        Prize(String id, String name, String depotItem, int depotCount, double weight, String image, int cfdian) {
+        Prize(String id, String name, String depotItem, int depotCount, double weight, String image, int cfdian, String grade) {
             this.id = id;
             this.name = name;
             this.depotItem = depotItem;
@@ -108,17 +113,18 @@ public class LunhuiService {
             this.weight = weight;
             this.image = image;
             this.cfdian = cfdian;
+            this.grade = grade;
         }
     }
 
-    /** 一把武器奖品：ID、全名、权重（图片按 ID 拼外链，抽中入库存 1 把） */
-    private static Prize weapon(String id, String name, double weight) {
-        return new Prize(id, name, name, 1, weight, SERIAL_CDN + id + ".png", 0);
+    /** 一把武器奖品：ID、全名、品级、权重（图片按 ID 拼外链，抽中入库存 1 把） */
+    private static Prize weapon(String id, String name, String grade, double weight) {
+        return new Prize(id, name, name, 1, weight, SERIAL_CDN + id + ".png", 0, grade);
     }
 
     /** 一个 CF点奖品：金额、权重（抽中直接充入账户余额，没有图片，前端用 CF点 图标展示） */
     private static Prize cfdian(int amount, double weight) {
-        return new Prize("cfdian" + amount, amount + " CF点", null, 0, weight, "", amount);
+        return new Prize("cfdian" + amount, amount + " CF点", null, 0, weight, "", amount, null);
     }
 
     /** 外圈前 14 格固定奖品，weight 是相对权重（抽时按剩余奖品重新归一） */
@@ -129,23 +135,27 @@ public class LunhuiService {
             cfdian(8000, 150),
             cfdian(10000, 120),
             cfdian(12000, 100),
-            weapon("C0939", "毛瑟-天秤座", 30),
-            weapon("C0881", "M240B-苍雷", 30),
-            weapon("C1188", "沙鹰-天神", 10),
-            weapon("C0548", "屠龙", 8),
-            weapon("C1283", "AN94-超新星", 6),
-            weapon("C2093", "AWM-裁决", 4),
-            weapon("C9482", "Scar Light-白虎", 2),
-            weapon("C3351", "M200-幻神", 1.5)
+            // 需求：轮回抽奖里的毛瑟-天秤座和 M240B-苍雷品级是“普通”
+            weapon("C0939", "毛瑟-天秤座", WeaponGrade.NORMAL, 30),
+            weapon("C0881", "M240B-苍雷", WeaponGrade.NORMAL, 30),
+            // 其余固定奖池武器都是“英雄”
+            weapon("C1188", "沙鹰-天神", WeaponGrade.HERO, 10),
+            weapon("C0548", "屠龙", WeaponGrade.HERO, 8),
+            weapon("C1283", "AN94-超新星", WeaponGrade.HERO, 6),
+            weapon("C2093", "AWM-裁决", WeaponGrade.HERO, 4),
+            weapon("C9482", "Scar Light-白虎", WeaponGrade.HERO, 2),
+            weapon("C3351", "M200-幻神", WeaponGrade.HERO, 1.5)
     );
 
     /** 两个自选格各自一组候选，互不重叠；下标和 RING 末尾两格一一对应 */
     private static final TopGroup[] TOP_GROUPS = {
-            new TopGroup("王者武器", 2,
+            // 需求：王者武器自选里的武器品级都是“王者”
+            new TopGroup("王者武器", WeaponGrade.KING, 2,
                     new Option("C0748", "王者之心"), new Option("C1446", "王者之翼"),
                     new Option("C0886", "王者之魄"), new Option("C5291", "王者之势"),
                     new Option("C1050", "王者之怒"), new Option("C9976", "王者之决")),
-            new TopGroup("传说武器", 1,
+            // 需求：传说武器自选里的武器品级都是“传说”
+            new TopGroup("传说武器", WeaponGrade.LEGEND, 1,
                     new Option("C6481", "传说灵眸"), new Option("W9024", "传说圣耀"),
                     new Option("C8506", "传说圣灵"), new Option("C5469", "传说浩劫"),
                     new Option("W9026", "传说炽阳"), new Option("C9289", "传说暗裔"))
@@ -167,6 +177,8 @@ public class LunhuiService {
         String depotItem;
         int depotCount;
         int cfdian;
+        /** 品级：固定奖品格子取奖品品级，自选格取该组品级，CF点格为 null */
+        String grade;
     }
 
     /** 按奖品名称查仓库展示用图片外链，找不到返回 null（游戏仓库展示用） */
@@ -187,6 +199,26 @@ public class LunhuiService {
             for (Option option : group.options) {
                 if (option.name.equals(name)) {
                     return option.image;
+                }
+            }
+        }
+        return null;
+    }
+
+    /**
+     * 按奖品名称查品级，找不到返回 null（游戏仓库决定背景色用）。
+     * 需求：毛瑟-天秤座、M240B-苍雷为“普通”，王者自选组为“王者”，传说自选组为“传说”，其余固定奖池武器为“英雄”。
+     */
+    public static String gradeOf(String name) {
+        for (Prize prize : PRIZE_SEED) {
+            if (prize.depotItem != null && prize.depotItem.equals(name)) {
+                return prize.grade;
+            }
+        }
+        for (TopGroup group : TOP_GROUPS) {
+            for (Option option : group.options) {
+                if (option.name.equals(name)) {
+                    return group.grade;
                 }
             }
         }
@@ -327,6 +359,7 @@ public class LunhuiService {
                 cell.selectable = true;
                 cell.slot = g + 1;
                 cell.groupName = group.name;
+                cell.grade = group.grade;
                 cell.options = group.options;
                 Option chosen = findOption(group, g == 0 ? pick1 : pick2);
                 if (chosen != null) {
@@ -347,6 +380,7 @@ public class LunhuiService {
                 cell.depotItem = prize.depotItem;
                 cell.depotCount = prize.depotCount;
                 cell.cfdian = prize.cfdian;
+                cell.grade = prize.grade;
             }
             cells.add(cell);
         }
@@ -367,6 +401,8 @@ public class LunhuiService {
         vo.put("name", cell.name);
         vo.put("image", cell.image == null ? "" : cell.image);
         vo.put("cfdian", cell.cfdian);
+        // 品级：CF点奖品没有品级，返回空串让前端不展示品级标签
+        vo.put("grade", cell.grade == null ? "" : cell.grade);
         vo.put("weight", weightValue(cell.weight));
         vo.put("selectable", cell.selectable);
         vo.put("slot", cell.slot);
@@ -381,6 +417,8 @@ public class LunhuiService {
                 opt.put("id", option.id);
                 opt.put("name", option.name);
                 opt.put("image", option.image);
+                // 自选格里的候选武器统一使用该组的品级（王者组=王者，传说组=传说）
+                opt.put("grade", cell.grade == null ? "" : cell.grade);
                 options.add(opt);
             }
         }
@@ -578,6 +616,7 @@ public class LunhuiService {
         winnerVo.put("name", winner.name);
         winnerVo.put("image", winner.image == null ? "" : winner.image);
         winnerVo.put("cfdian", winner.cfdian);
+        winnerVo.put("grade", winner.grade == null ? "" : winner.grade);
         result.put("winner", winnerVo);
         result.put("cost", cost);
         result.put("gonggao", gonggao);

@@ -4,6 +4,7 @@ import com.cf.common.BizException;
 import com.cf.common.DbHelper;
 import com.cf.common.PageResult;
 import com.cf.common.TimeUtil;
+import com.cf.common.WeaponGrade;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Service;
@@ -51,6 +52,9 @@ public class ShopService {
             double qb = row.get("qb") == null ? 0 : ((Number) row.get("qb")).doubleValue();
             double dian = row.get("cfdian") == null ? 0 : ((Number) row.get("cfdian")).doubleValue() / 100;
             goodsValues.put(goodsname, Math.min(qb, dian));
+            // 品级兜底整理成合法值（空值/未知值按英雄），前端商城卡片直接展示
+            Object grade = row.get("grade");
+            row.put("grade", WeaponGrade.normalize(grade == null ? null : String.valueOf(grade)));
         }
 
         // 按价值从高到低排序（Collections.sort 是稳定排序：价值相同的保持上面查出来的 goodsid 顺序）
