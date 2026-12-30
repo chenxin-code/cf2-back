@@ -15,7 +15,7 @@
 --         导入后普通用户请到前端注册页自行注册（注册时会自动在 cf2_zhanbu / cf2_guaguale / cf2_shengcaibaoxiang / cf2_lunhui 里建好个人数据行）。
 --
 -- 导入方式（会创建 cf2 库并建表；已存在的同名表会被覆盖重建）：
---   mysql -u root --default-character-set=utf8mb3 < cf2.sql
+--   mysql -u root --default-character-set=utf8mb4 < cf2.sql
 -- ============================================================
 
 -- MySQL dump 10.13  Distrib 8.0.33, for Win64 (x86_64)
@@ -27,7 +27,7 @@
 /*!40101 SET @OLD_CHARACTER_SET_CLIENT=@@CHARACTER_SET_CLIENT */;
 /*!40101 SET @OLD_CHARACTER_SET_RESULTS=@@CHARACTER_SET_RESULTS */;
 /*!40101 SET @OLD_COLLATION_CONNECTION=@@COLLATION_CONNECTION */;
-/*!50503 SET NAMES utf8mb3 */;
+/*!50503 SET NAMES utf8mb4 */;
 /*!40103 SET @OLD_TIME_ZONE=@@TIME_ZONE */;
 /*!40103 SET TIME_ZONE='+00:00' */;
 /*!40014 SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0 */;
@@ -39,7 +39,7 @@
 -- Current Database: `cf2`
 --
 
-CREATE DATABASE /*!32312 IF NOT EXISTS*/ `cf2` /*!40100 DEFAULT CHARACTER SET utf8mb3 */ /*!80016 DEFAULT ENCRYPTION='N' */;
+CREATE DATABASE /*!32312 IF NOT EXISTS*/ `cf2` /*!40100 DEFAULT CHARACTER SET utf8mb4 */ /*!80016 DEFAULT ENCRYPTION='N' */;
 
 USE `cf2`;
 
@@ -61,7 +61,7 @@ CREATE TABLE `cf2_cdkey` (
   PRIMARY KEY (`id`),
   UNIQUE KEY `uk_cdkey` (`cdkey`),
   KEY `idx_redeemtime` (`redeemtime`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3 COMMENT='CDKEY生成与兑换记录表';
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='CDKEY生成与兑换记录表';
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -78,7 +78,7 @@ CREATE TABLE `cf2_chat` (
   `sendtime` int unsigned NOT NULL COMMENT '发送聊天消息时间戳',
   `is_zhanzhang` tinyint NOT NULL DEFAULT '0' COMMENT '是否为站长发的聊天消息（默认为0代表否  1代表是）',
   PRIMARY KEY (`id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3 COMMENT='聊天室聊天消息表';
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='聊天室聊天消息表';
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -95,7 +95,7 @@ CREATE TABLE `cf2_depot` (
   `count` int NOT NULL DEFAULT '0' COMMENT '拥有数量',
   PRIMARY KEY (`id`),
   UNIQUE KEY `uk_userid_item` (`userid`,`item`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3 COMMENT='游戏仓库武器表（一个用户的一种武器占一行）';
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='游戏仓库武器表（一个用户的一种武器占一行）';
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -112,7 +112,7 @@ CREATE TABLE `cf2_dianzan` (
   `dianzan` varchar(50) NOT NULL COMMENT '点赞结果',
   `dianzantime` int NOT NULL COMMENT '点赞时间戳',
   PRIMARY KEY (`id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3 COMMENT='点赞结果记录表';
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='点赞结果记录表';
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -132,7 +132,7 @@ CREATE TABLE `cf2_goods` (
   `logo` varchar(500) NOT NULL DEFAULT '' COMMENT '图片链接',
   `number` tinyint unsigned NOT NULL COMMENT '库存量',
   PRIMARY KEY (`goodsid`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -150,7 +150,7 @@ CREATE TABLE `cf2_goods_buy` (
   `buytime` int unsigned NOT NULL COMMENT '购买时间戳',
   `zhekou` varchar(5) NOT NULL COMMENT '购买时的折扣（-/9折/8折）',
   PRIMARY KEY (`id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3 COMMENT='购买信息记录表';
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='购买信息记录表';
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -168,7 +168,7 @@ CREATE TABLE `cf2_guaguale` (
   `guaka_count` smallint NOT NULL DEFAULT '0' COMMENT '当前刮卡次数',
   `pay` smallint NOT NULL DEFAULT '0' COMMENT '刮刮乐活动一共花费QB',
   PRIMARY KEY (`userid`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -186,7 +186,7 @@ CREATE TABLE `cf2_guaguale_chongzhi` (
   `chongzhi2` varchar(50) NOT NULL COMMENT '赠送刮刮卡',
   `chongzhitime` int NOT NULL COMMENT '充值时间戳',
   PRIMARY KEY (`id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3 COMMENT='充值记录表';
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='充值记录表';
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -203,7 +203,7 @@ CREATE TABLE `cf2_guaguale_duihuan` (
   `duihuan` varchar(50) NOT NULL COMMENT '兑换信息',
   `duihuantime` int NOT NULL COMMENT '兑换时间戳',
   PRIMARY KEY (`id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3 COMMENT='兑换记录表';
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='兑换记录表';
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -222,7 +222,7 @@ CREATE TABLE `cf2_guaguale_guaka` (
   `guakaobj` varchar(50) NOT NULL COMMENT '刮卡对象',
   `is_gonggao` tinyint NOT NULL DEFAULT '0' COMMENT '刮卡结果是否公告(默认小奖为0不公告,大奖为1要公告)',
   PRIMARY KEY (`id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3 COMMENT='刮卡结果记录表';
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='刮卡结果记录表';
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -242,7 +242,7 @@ CREATE TABLE `cf2_lunhui` (
   `drawn` varchar(255) NOT NULL DEFAULT '' COMMENT '本轮已抽中的格子ID（英文逗号分隔）',
   `draw_count` tinyint NOT NULL DEFAULT '0' COMMENT '本轮已抽次数（满16次可开启新一轮）',
   PRIMARY KEY (`userid`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3 COMMENT='轮回抽奖用户数据表';
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='轮回抽奖用户数据表';
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -261,7 +261,7 @@ CREATE TABLE `cf2_lunhui_choujiang` (
   `choujiangtime` int NOT NULL COMMENT '抽奖时间戳',
   `is_gonggao` tinyint NOT NULL DEFAULT '0' COMMENT '抽奖结果是否公告(默认普通奖品为0不公告,抽中王者武器或传说武器为1要公告)',
   PRIMARY KEY (`id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3 COMMENT='轮回抽奖中奖记录表';
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='轮回抽奖中奖记录表';
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -278,7 +278,7 @@ CREATE TABLE `cf2_lunhui_goumai` (
   `goumai` varchar(50) NOT NULL COMMENT '消费QB购买钥匙',
   `goumaitime` int NOT NULL COMMENT '购买时间戳',
   PRIMARY KEY (`id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3 COMMENT='轮回抽奖购买记录表';
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='轮回抽奖购买记录表';
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -292,7 +292,7 @@ CREATE TABLE `cf2_notice` (
   `noticeid` tinyint unsigned NOT NULL AUTO_INCREMENT,
   `content` text NOT NULL COMMENT '内容',
   PRIMARY KEY (`noticeid`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3 COMMENT='几个页面的右下角说明/告示/公告内容';
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='几个页面的右下角说明/告示/公告内容';
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -311,7 +311,7 @@ CREATE TABLE `cf2_shengcaibaoxiang` (
   `spend` smallint NOT NULL DEFAULT '0' COMMENT '生财宝箱活动一共消费QB',
   `leijihuode_cfdian` mediumint NOT NULL DEFAULT '0' COMMENT '累计开箱获得的CF点',
   PRIMARY KEY (`userid`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -328,7 +328,7 @@ CREATE TABLE `cf2_shengcaibaoxiang_goumai` (
   `goumai` varchar(50) NOT NULL COMMENT '消费QB购买钥匙',
   `goumaitime` int NOT NULL COMMENT '购买时间戳',
   PRIMARY KEY (`id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3 COMMENT='购买记录表';
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='购买记录表';
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -346,7 +346,7 @@ CREATE TABLE `cf2_shengcaibaoxiang_kaixiang` (
   `kaixiangtime` int NOT NULL COMMENT '开箱时间戳',
   `is_gonggao` tinyint NOT NULL DEFAULT '0' COMMENT '开箱结果是否公告(默认获得小额CF点为0不公告,获得66600CF点或88800CF点为1要公告)',
   PRIMARY KEY (`id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3 COMMENT='开箱结果记录表';
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='开箱结果记录表';
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -371,8 +371,9 @@ CREATE TABLE `cf2_user` (
   `chatroot` tinyint NOT NULL DEFAULT '1' COMMENT '聊天权限',
   `registertime` int NOT NULL COMMENT '注册时间戳',
   `head` varchar(60) NOT NULL DEFAULT '/Statics/head/moren.png' COMMENT '头像图片的路径',
-  PRIMARY KEY (`userid`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3 COMMENT='用户信息表';
+  PRIMARY KEY (`userid`),
+  UNIQUE KEY `uk_username` (`username`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='用户信息表';
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -390,7 +391,7 @@ CREATE TABLE `cf2_zhanbu` (
   `fanpai_count` smallint NOT NULL DEFAULT '0' COMMENT '翻牌次数',
   `cost` smallint NOT NULL DEFAULT '0' COMMENT '占卜活动一共消费QB',
   PRIMARY KEY (`userid`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -410,7 +411,7 @@ CREATE TABLE `cf2_zhanbu_fanpai` (
   `fanpaimubiao` varchar(30) NOT NULL COMMENT '翻牌目标(警告出现的是什么V)',
   `is_gonggao` tinyint NOT NULL DEFAULT '0' COMMENT '翻牌结果是否公告(默认小奖为0不公告,中V为1要公告)',
   PRIMARY KEY (`id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3 COMMENT='翻牌结果记录表';
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='翻牌结果记录表';
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -427,7 +428,7 @@ CREATE TABLE `cf2_zhanbu_goumai` (
   `goumai` varchar(50) NOT NULL COMMENT '消费QB购买占卜球',
   `goumaitime` int NOT NULL COMMENT '购买时间戳',
   PRIMARY KEY (`id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3 COMMENT='购买记录表';
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='购买记录表';
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40103 SET TIME_ZONE=@OLD_TIME_ZONE */;
 
@@ -451,6 +452,6 @@ CREATE TABLE `cf2_zhanbu_goumai` (
 
 LOCK TABLES `cf2_notice` WRITE;
 /*!40000 ALTER TABLE `cf2_notice` DISABLE KEYS */;
-INSERT INTO `cf2_notice` VALUES (1,'首页公告：①本网站数据与CF游戏数据毫无关系，玩家请自慰②点赞是获取QB的唯一渠道③首次点赞必得100QB，以后每次点赞随机获得10~100QB④每分钟只能点赞1次⑤QB属于虚拟货币，可用于在游戏商城消费或参与活动⑥K代表王者（王者可通过刮刮乐活动获得）'),(2,'占卜活动说明：①警告示语表示该神器必出现在3张卡牌中之一②因作者水平有限，期限武器及其分解CF点和发送仓库功能暂不能实现，改为直接获得卡牌对应CF点③概率1/3？你太天真了！'),(3,'刮刮乐活动说明：①刮卡有几率获得积分或对应神器②凭积分也可兑换相应的神器③良心活动，保底充值CF点，所以绝对不亏！④王者是个坑！请慎入！'),(4,'生财宝箱活动说明：①开启生财宝箱可随机获得指定的CF点②中奖次数泛指获得66600CF点或88800CF点的次数③保底1000CF点，绝对不亏的抽奖活动！'),(5,'商城告示：①不定期限量打8,9折促销②库存有限，不定期对已下架的商品进货'),(6,'站长公告：欢迎来到首页！'),(7,'聊天室说明：①点击用户头像可以查看对应的游戏仓库②站长（会有特殊标记）也会进入聊天室'),(8,'轮回抽奖活动说明：① 外圈16个奖品格，抽中的奖品立即出池不会重复，16格全部抽完可开启新一轮 ② 两个自选格开抽前必须先选好武器，该格中奖概率固定，选哪把都不影响概率 ③ 每抽消耗钥匙数量依次为：2、2、4、6、12、18、26、42、68、88、112、158、198、266、326、400把（参考CF通行证轮回档位，全清共1728把） ④ 10QB可购买1把钥匙，100QB可购买11把（多送1把） ⑤ 抽中的武器自动存入游戏仓库，CF点直接充入账户 ⑥ 抽中传说武器或王者武器会进入中奖公告！');
+INSERT INTO `cf2_notice` VALUES (1,'首页公告：① 本网站数据与CF游戏数据毫无关系，玩家请自慰 ② 通过点赞或cdkey兑换可以获取QB ③ 首次点赞必得100QB，以后每次点赞随机获得10~100QB ④ 每分钟只能点赞1次 ⑤ QB属于虚拟货币，可用于在游戏商城消费或参与活动'),(2,'占卜活动说明：① 警告示语表示该神器必出现在3张卡牌中之一 ② 概率1/3？你太天真了！'),(3,'刮刮乐活动说明：① 刮卡有几率获得积分或对应神器 ② 凭积分也可兑换相应的神器 ③ 良心活动，保底充值CF点，所以绝对不亏！④ 传说是个坑！请慎入！'),(4,'生财宝箱活动说明：① 开启生财宝箱可随机获得指定的CF点 ② 中奖次数泛指获得66600CF点或88800CF点的次数 ③ 保底1000CF点，绝对不亏的抽奖活动！'),(5,'商城告示：① 不定期限量打8,9折促销 ② 库存有限，不定期对已下架的商品进货 ③ 用QB购买不划算哦~'),(6,'站长公告：欢迎来到首页！'),(7,'聊天室说明：① 点击其它用户头像可以查看对应的游戏仓库 ② 站长（会有特殊标记）也会进入聊天室'),(8,'轮回抽奖活动说明：① 外圈16个奖品格，抽中的奖品立即出池不会重复，16格全部抽完可开启新一轮 ② 两个自选格开抽前必须先选好武器，该格中奖概率固定，选哪把都不影响概率 ③ 每抽消耗钥匙数量依次为：2、2、4、6、12、18、26、42、68、88、112、158、198、266、326、400把（参考CF通行证轮回档位，全清共1728把） ④ 10QB可购买1把钥匙，100QB可购买11把（多送1把） ⑤ 抽中的武器自动存入游戏仓库，CF点直接充入账户 ⑥ 抽中传说武器或王者武器会进入中奖公告！');
 /*!40000 ALTER TABLE `cf2_notice` ENABLE KEYS */;
 UNLOCK TABLES;
